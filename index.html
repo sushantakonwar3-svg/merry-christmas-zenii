@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Merry Christmas, Zenii — 3D Himalayan Winter Wonderland</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #060918;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    color: #fff8eb;
+    user-select: none;
+    touch-action: none;
+  }
+  #canvas-wrap {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* Top subtle title bar */
+  #hud-top {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 20; pointer-events: none; text-align: center;
+    padding: 8px 18px; border-radius: 999px;
+    background: rgba(10, 14, 34, 0.55);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 215, 130, 0.28);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.4);
+    transition: opacity 0.6s ease;
+    max-width: 92vw;
+  }
+  #hud-top h1 {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: clamp(13px, 3.2vw, 18px);
+    letter-spacing: 0.08em;
+    color: #ffe3a3;
+    white-space: nowrap;
+  }
+  #hud-sub {
+    font-size: clamp(10px, 2.4vw, 12px);
+    color: #d6deff;
+    opacity: 0.88;
+    margin-top: 2px;
+  }
+
+  /* Bottom interactive camera dock */
+  #dock {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 25;
+    display: flex; gap: 6px; padding: 7px 10px;
+    border-radius: 20px;
+    background: rgba(10, 14, 34, 0.72);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 215, 130, 0.3);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+    max-width: 95vw;
+    overflow-x: auto;
+    scrollbar-width: none;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  #dock::-webkit-scrollbar { display: none; }
+  #dock.visible { opacity: 1; pointer-events: auto; }
+
+  .dock-btn {
+    flex: 0 0 auto;
+    border: 1px solid rgba(255, 224, 150, 0.22);
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff4dd;
+    font-family: inherit;
+    font-size: 12px; font-weight: 600;
+    padding: 8px 12px; border-radius: 13px;
+    cursor: pointer;
+    transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    white-space: nowrap;
+  }
+  .dock-btn:hover { background: rgba(255, 215, 130, 0.18); border-color: rgba(255, 215, 130, 0.6); }
+  .dock-btn:active { transform: scale(0.95); }
+  .dock-btn.active {
+    background: linear-gradient(135deg, rgba(255, 184, 92, 0.35), rgba(235, 92, 138, 0.35));
+    border-color: #ffd884;
+    box-shadow: 0 0 16px rgba(255, 196, 108, 0.35);
+    color: #ffffff;
+  }
+  .dock-btn.hug-btn {
+    background: linear-gradient(135deg, rgba(255, 110, 145, 0.32), rgba(255, 178, 92, 0.32));
+    border-color: rgba(255, 160, 180, 0.55);
+  }
+
+  /* Toast hint */
+  #toast {
+    position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%);
+    z-index: 22; pointer-events: none;
+    background: rgba(14, 18, 42, 0.8);
+    border: 1px solid rgba(255, 215, 130, 0.38);
+    color: #ffebc2;
+    font-size: 12.5px; font-weight: 500;
+    padding: 7px 15px; border-radius: 999px;
+    backdrop-filter: blur(10px);
+    opacity: 0; transition: opacity 0.35s ease;
+    max-width: 90vw; text-align: center;
+  }
+  #toast.show { opacity: 1; }
+
+  /* Warm hug vignette */
+  #hug-glow {
+    position: fixed; inset: 0; pointer-events: none; z-index: 15;
+    background: radial-gradient(circle at center, rgba(255, 180, 120, 0) 35%, rgba(255, 120, 145, 0.42) 100%);
+    opacity: 0; transition: opacity 0.35s ease;
+  }
+  #hug-glow.active { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="canvas-wrap"></div>
+<div id="hug-glow"></div>
+
+<div id="hud-top">
+  <h1>MERRY CHRISTMAS, ZENII</h1>
+  <div id="hud-sub">Tap the glowing 3D gift box to open your Christmas world</div>
+</div>
+
+<div id="toast"></div>
+
+<div id="dock">
+  <button class="dock-btn active" data-view="overview">✨ Valley</button>
+  <button class="dock-btn" data-view="heart">❤️ 3D Heart</button>
+  <button class="dock-btn" data-view="jar">🫙 Promises</button>
+  <button class="dock-btn" data-view="bridge">🌉 Bridge</button>
+  <button class="dock-btn" data-view="music">🎵 Music</button>
+  <button class="dock-btn" data-view="stars">⭐ Sky Stars</button>
+  <button class="dock-btn" data-view="lanterns">🏮 Lanterns</button>
+  <button class="dock-btn" data-view="tree">🎄 Tree</button>
+  <button class="dock-btn" data-view="letter">💌 Letter</button>
+  <button class="dock-btn hug-btn" id="dock-hug">🤗 Hold Hug</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function() {
+  'use strict';
+
+  // ---------------- WEB AUDIO SYNTH ----------------
+  var audioCtx = null;
+  function ensureAudio() {
+    try {
+      if (!audioCtx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+  }
+
+  function playChime(freq, duration, vol, type) {
+    ensureAudio();
+    if (!audioCtx) return;
+    try {
+      var now = audioCtx.currentTime;
+      var osc = audioCtx.createOscillator();
+      var osc2 = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = type || 'sine';
+      osc2.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc2.frequency.setValueAtTime(freq * 2, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(vol || 0.14, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + (duration || 1.1));
+      var g2 = audioCtx.createGain();
+      g2.gain.value = 0.25;
+      osc.connect(gain);
+      osc2.connect(g2);
+      g2.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc2.start(now);
+      osc.stop(now + (duration || 1.1) + 0.05);
+      osc2.stop(now + (duration || 1.1) + 0.05);
+    } catch (e) {}
+  }
+
+  function playArpeggio(notes, stepMs) {
+    notes.forEach(function(n, i) {
+      setTimeout(function() { playChime(n, 1.35, 0.13, 'sine'); }, i * (stepMs || 95));
+    });
+  }
+
+  var hugNodes = null;
+  function startHugChord() {
+    ensureAudio();
+    if (!audioCtx || hugNodes) return;
+    try {
+      var now = audioCtx.currentTime;
+      var master = audioCtx.createGain();
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.linearRampToValueAtTime(0.11, now + 0.45);
+      master.connect(audioCtx.destination);
+      var freqs = [261.63, 329.63, 392.00, 493.88, 523.25];
+      var oscs = freqs.map(function(f) {
+        var o = audioCtx.createOscillator();
+        o.type = 'sine';
+        o.frequency.value = f;
+        o.connect(master);
+        o.start(now);
+        return o;
+      });
+      hugNodes = { master: master, oscs: oscs };
+    } catch (e) {}
+  }
+
+  function stopHugChord() {
+    if (!hugNodes || !audioCtx) return;
+    try {
+      var now = audioCtx.currentTime;
+      hugNodes.master.gain.cancelScheduledValues(now);
+      hugNodes.master.gain.setValueAtTime(hugNodes.master.gain.value, now);
+      hugNodes.master.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+      var toStop = hugNodes.oscs;
+      setTimeout(function() {
+        toStop.forEach(function(o) { try { o.stop(); } catch (e) {} });
+      }, 450);
+    } catch (e) {}
+    hugNodes = null;
+  }
+
+  // ---------------- TOAST HELPER ----------------
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+  function showToast(msg, ms) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() {
+      toastEl.classList.remove('show');
+    }, ms || 3200);
+  }
+
+  // ---------------- CANVAS TEXTURE HELPERS ----------------
+  function drawRoundRect(ctx, x, y, w, h, r) {
+    var rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+  }
+
+  function wrapLines(ctx, text, maxW) {
+    var paragraphs = String(text).split('\n');
+    var lines = [];
+    paragraphs.forEach(function(p) {
+      if (!p.trim()) { lines.push(''); return; }
+      var words = p.split(' ');
+      var cur = '';
+      words.forEach(function(w) {
+        var test = cur ? cur + ' ' + w : w;
+        if (ctx.measureText(test).width > maxW && cur) {
+          lines.push(cur);
+          cur = w;
+        } else {
+          cur = test;
+        }
+      });
+      if (cur) lines.push(cur);
+    });
+    return lines;
+  }
+
+  function makeCardTexture(title, body, footer, theme) {
+    var canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 640;
+    var ctx = canvas.getContext('2d');
+
+    var grad = ctx.createLinearGradient(0, 0, 1024, 640);
+    if (theme === 'parchment') {
+      grad.addColorStop(0, '#fff7e4');
+      grad.addColorStop(1, '#f3dfc0');
+    } else if (theme === 'rose') {
+      grad.addColorStop(0, '#2a0d22');
+      grad.addColorStop(1, '#120b24');
+    } else {
+      grad.addColorStop(0, '#10183a');
+      grad.addColorStop(1, '#090e24');
+    }
+
+    drawRoundRect(ctx, 18, 18, 988, 604, 34);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = theme === 'parchment' ? '#b8833e' : '#ffd57e';
+    ctx.stroke();
+
+    drawRoundRect(ctx, 34, 34, 956, 572, 24);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = theme === 'parchment' ? 'rgba(184,131,62,0.38)' : 'rgba(255,213,126,0.3)';
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = theme === 'parchment' ? '#8c2334' : '#ffe099';
+    ctx.font = '700 40px Cinzel, Georgia, serif';
+    ctx.fillText(title, 512, 108, 880);
+
+    ctx.beginPath();
+    ctx.moveTo(220, 134);
+    ctx.lineTo(804, 134);
+    ctx.strokeStyle = theme === 'parchment' ? 'rgba(140,35,52,0.32)' : 'rgba(255,224,153,0.35)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = theme === 'parchment' ? '#2c1e16' : '#f4f6ff';
+    ctx.font = '500 30px "Plus Jakarta Sans", sans-serif';
+    var lines = wrapLines(ctx, body, 860);
+    var startY = 200;
+    var lineH = 44;
+    if (lines.length <= 5) startY = 240;
+    lines.forEach(function(line, idx) {
+      ctx.fillText(line, 512, startY + idx * lineH);
+    });
+
+    if (footer) {
+      ctx.fillStyle = theme === 'parchment' ? '#7d4c24' : '#ffb8cf';
+      ctx.font = '600 24px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(footer, 512, 566, 880);
+    }
+
+    var tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function makeBadgeTexture(text, bg, fg) {
+    var c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    var ctx = c.getContext('2d');
+    drawRoundRect(ctx, 8, 12, 496, 104, 46);
+    ctx.fillStyle = bg || 'rgba(12, 18, 44, 0.88)';
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = fg || '#ffd884';
+    ctx.stroke();
+    ctx.fillStyle = fg || '#fff3d2';
+    ctx.font = '700 36px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 256, 66, 460);
+    var tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function makeCircleGlowTexture(innerColor, outerColor) {
+    var c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    var ctx = c.getContext('2d');
+    var g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+    g.addColorStop(0, innerColor || 'rgba(255,255,255,1)');
+    g.addColorStop(0.35, outerColor || 'rgba(255,215,130,0.75)');
+    g.addColorStop(1, 'rgba(255,215,130,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    var tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  // ---------------- SCENE, RENDERER, CAMERA ----------------
+  var wrap = document.getElementById('canvas-wrap');
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x060a1c);
+  scene.fog = new THREE.FogExp2(0x070c22, 0.0115);
+
+  var camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 320);
+  camera.position.set(0, 4.2, 11.5);
+
+  var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = false;
+  wrap.appendChild(renderer.domElement);
+
+  // ---------------- LIGHTS ----------------
+  var hemiLight = new THREE.HemisphereLight(0x9bbcff, 0x1a1e3b, 0.9);
+  scene.add(hemiLight);
+
+  var moonLight = new THREE.DirectionalLight(0xd9e8ff, 1.05);
+  moonLight.position.set(18, 34, 16);
+  scene.add(moonLight);
+
+  var warmGlowLight = new THREE.PointLight(0xff9f68, 1.2, 65);
+  warmGlowLight.position.set(0, 6, 0);
+  scene.add(warmGlowLight);
+
+  var hugLight = new THREE.PointLight(0xff7aa8, 0.0, 90);
+  hugLight.position.set(0, 8, 8);
+  scene.add(hugLight);
+
+  // ---------------- CUSTOM SMOOTH ORBIT + ZOOM CONTROLS ----------------
+  var camState = {
+    yaw: 0,
+    pitch: 0.28,
+    dist: 11.5,
+    target: new THREE.Vector3(0, 2.2, 0),
+    goalYaw: 0,
+    goalPitch: 0.28,
+    goalDist: 11.5,
+    goalTarget: new THREE.Vector3(0, 2.2, 0)
+  };
+
+  function setView(yaw, pitch, dist, tx, ty, tz) {
+    camState.goalYaw = yaw;
+    camState.goalPitch = Math.max(0.06, Math.min(1.18, pitch));
+    camState.goalDist = Math.max(4.5, Math.min(54, dist));
+    camState.goalTarget.set(tx, ty, tz);
+  }
+
+  function updateCamera(dt) {
+    var k = Math.min(1, dt * 4.2);
+    camState.yaw += (camState.goalYaw - camState.yaw) * k;
+    camState.pitch += (camState.goalPitch - camState.pitch) * k;
+    camState.dist += (camState.goalDist - camState.dist) * k;
+    camState.target.lerp(camState.goalTarget, k);
+
+    var cp = Math.cos(camState.pitch);
+    var sp = Math.sin(camState.pitch);
+    var x = camState.target.x + camState.dist * cp * Math.sin(camState.yaw);
+    var y = camState.target.y + camState.dist * sp;
+    var z = camState.target.z + camState.dist * cp * Math.cos(camState.yaw);
+    if (isFinite(x) && isFinite(y) && isFinite(z)) {
+      camera.position.set(x, y, z);
+      camera.lookAt(camState.target);
+    }
+  }
+
+  // ---------------- CLICKABLE REGISTRY & BURST PARTICLES ----------------
+  var clickables = [];
+  function registerClickable(mesh, onClick, cursorHint) {
+    mesh.userData.onClick = onClick;
+    mesh.userData.cursorHint = cursorHint || '';
+    clickables.push(mesh);
+  }
+
+  var glowTex = makeCircleGlowTexture('rgba(255,255,255,1)', 'rgba(255,205,130,0.7)');
+  var bursts = [];
+  function spawnBurst(pos, colorHex, count) {
+    var n = count || 42;
+    var geo = new THREE.BufferGeometry();
+    var positions = new Float32Array(n * 3);
+    var vels = [];
+    for (var i = 0; i < n; i++) {
+      positions[i * 3] = pos.x;
+      positions[i * 3 + 1] = pos.y;
+      positions[i * 3 + 2] = pos.z;
+      var theta = Math.random() * Math.PI * 2;
+      var phi = Math.acos(2 * Math.random() - 1);
+      var speed = 2.2 + Math.random() * 5.2;
+      vels.push(new THREE.Vector3(
+        Math.sin(phi) * Math.cos(theta) * speed,
+        Math.abs(Math.cos(phi)) * speed + 1.4,
+        Math.sin(phi) * Math.sin(theta) * speed
+      ));
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    var mat = new THREE.PointsMaterial({
+      color: colorHex || 0xffd884,
+      size: 0.42,
+      map: glowTex,
+      transparent: true,
+      opacity: 1,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    var pts = new THREE.Points(geo, mat);
+    scene.add(pts);
+    bursts.push({ pts: pts, vels: vels, life: 0, maxLife: 1.5 });
+  }
+
+  // ---------------- ENVIRONMENT: SNOWY VALLEY, HIMALAYAS, MOON, SNOW ----------------
+  var groundGeo = new THREE.CircleGeometry(95, 64);
+  var groundMat = new THREE.MeshStandardMaterial({
+    color: 0x162244,
+    roughness: 0.92,
+    metalness: 0.05
+  });
+  var ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
+
+  // Subtle snowy ring path
+  var pathMesh = new THREE.Mesh(
+    new THREE.RingGeometry(11.5, 13.8, 64),
+    new THREE.MeshBasicMaterial({ color: 0x26396b, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+  );
+  pathMesh.rotation.x = -Math.PI / 2;
+  pathMesh.position.y = 0.02;
+  scene.add(pathMesh);
+
+  // Himalayan mountain silhouettes around horizon
+  var peakMat = new THREE.MeshStandardMaterial({ color: 0x131d3b, roughness: 0.95, flatShading: true });
+  var snowCapMat = new THREE.MeshStandardMaterial({ color: 0xdde8ff, roughness: 0.8, flatShading: true });
+  for (var m = 0; m < 26; m++) {
+    var ang = (m / 26) * Math.PI * 2;
+    var distM = 58 + (m % 3) * 11;
+    var h = 16 + (m * 7 % 17);
+    var r = 10 + (m * 5 % 8);
+    var cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), peakMat);
+    cone.position.set(Math.cos(ang) * distM, h / 2 - 0.5, Math.sin(ang) * distM);
+    scene.add(cone);
+
+    var cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.36, h * 0.35, 6), snowCapMat);
+    cap.position.set(cone.position.x, h * 0.82 - 0.5, cone.position.z);
+    scene.add(cap);
+  }
+
+  // Glowing full moon
+  var moon = new THREE.Mesh(
+    new THREE.SphereGeometry(4.2, 32, 32),
+    new THREE.MeshBasicMaterial({ color: 0xfff3d4 })
+  );
+  moon.position.set(24, 34, -46);
+  scene.add(moon);
+
+  var moonHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeCircleGlowTexture('rgba(255,244,210,0.85)', 'rgba(170,205,255,0.22)'),
+    transparent: true, blending: THREE.AdditiveBlending
+  }));
+  moonHalo.scale.set(22, 22, 1);
+  moonHalo.position.copy(moon.position);
+  scene.add(moonHalo);
+
+  // Background starfield
+  var bgStarCount = 900;
+  var bgStarPos = new Float32Array(bgStarCount * 3);
+  for (var s = 0; s < bgStarCount; s++) {
+    var sr = 85 + Math.random() * 70;
+    var st = Math.random() * Math.PI * 2;
+    var sp2 = Math.random() * Math.PI * 0.48;
+    bgStarPos[s * 3] = sr * Math.sin(sp2) * Math.cos(st);
+    bgStarPos[s * 3 + 1] = sr * Math.cos(sp2) + 8;
+    bgStarPos[s * 3 + 2] = sr * Math.sin(sp2) * Math.sin(st);
+  }
+  var bgStarsGeo = new THREE.BufferGeometry();
+  bgStarsGeo.setAttribute('position', new THREE.BufferAttribute(bgStarPos, 3));
+  var bgStars = new THREE.Points(bgStarsGeo, new THREE.PointsMaterial({
+    color: 0xe6eeff, size: 0.55, map: glowTex, transparent: true, opacity: 0.85, depthWrite: false
+  }));
+  scene.add(bgStars);
+
+  // Falling snow
+  var snowCount = 750;
+  var snowPos = new Float32Array(snowCount * 3);
+  var snowSpd = new Float32Array(snowCount);
+  for (var sn = 0; sn < snowCount; sn++) {
+    snowPos[sn * 3] = (Math.random() - 0.5) * 85;
+    snowPos[sn * 3 + 1] = Math.random() * 36;
+    snowPos[sn * 3 + 2] = (Math.random() - 0.5) * 85;
+    snowSpd[sn] = 0.9 + Math.random() * 1.4;
+  }
+  var snowGeo = new THREE.BufferGeometry();
+  snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+  var snowPts = new THREE.Points(snowGeo, new THREE.PointsMaterial({
+    color: 0xffffff, size: 0.34, map: glowTex, transparent: true, opacity: 0.85, depthWrite: false
+  }));
+  scene.add(snowPts);
+
+  // ---------------- WORLD GROUP (REVEALED AFTER GIFT OPENS) ----------------
+  var worldGroup = new THREE.Group();
+  worldGroup.visible = false;
+  scene.add(worldGroup);
+
+  // ---------------- STATION 1: OPENING 3D GIFT BOX ----------------
+  var giftGroup = new THREE.Group();
+  giftGroup.position.set(0, 1.5, 0);
+  scene.add(giftGroup);
+
+  var boxBase = new THREE.Mesh(
+    new THREE.BoxGeometry(3.2, 2.8, 3.2),
+    new THREE.MeshStandardMaterial({ color: 0xb81d3a, roughness: 0.35, metalness: 0.15 })
+  );
+  giftGroup.add(boxBase);
+
+  var ribbonMat = new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.25, metalness: 0.65, emissive: 0x4a3100, emissiveIntensity: 0.3 });
+  var rib1 = new THREE.Mesh(new THREE.BoxGeometry(3.28, 2.82, 0.45), ribbonMat);
+  var rib2 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 2.82, 3.28), ribbonMat);
+  giftGroup.add(rib1, rib2);
+
+  var lidGroup = new THREE.Group();
+  lidGroup.position.set(0, 1.55, 0);
+  var lidMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(3.5, 0.55, 3.5),
+    new THREE.MeshStandardMaterial({ color: 0xd62848, roughness: 0.3, metalness: 0.15 })
+  );
+  var lidRib1 = new THREE.Mesh(new THREE.BoxGeometry(3.56, 0.58, 0.48), ribbonMat);
+  var lidRib2 = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.58, 3.56), ribbonMat);
+  var bowL = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.14, 12, 24), ribbonMat);
+  bowL.position.set(-0.42, 0.48, 0);
+  bowL.rotation.z = 0.4;
+  var bowR = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.14, 12, 24), ribbonMat);
+  bowR.position.set(0.42, 0.48, 0);
+  bowR.rotation.z = -0.4;
+  lidGroup.add(lidMesh, lidRib1, lidRib2, bowL, bowR);
+  giftGroup.add(lidGroup);
+
+  var giftTag = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeBadgeTexture('Tap to Open, Zenii 🎁', 'rgba(130,20,46,0.9)', '#ffe29c'),
+    transparent: true
+  }));
+  giftTag.scale.set(4.6, 1.15, 1);
+  giftTag.position.set(0, 3.3, 0);
+  giftGroup.add(giftTag);
+
+  var giftOpened = false;
+  var giftOpenAnim = 0;
+
+  function openGiftBox() {
+    if (giftOpened) return;
+    giftOpened = true;
+    playArpeggio([523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98], 80);
+    spawnBurst(new THREE.Vector3(0, 2.8, 0), 0xffd884, 120);
+    spawnBurst(new THREE.Vector3(0, 2.8, 0), 0xff7ea8, 90);
+    worldGroup.visible = true;
+    document.getElementById('dock').classList.add('visible');
+    document.getElementById('hud-sub').textContent = 'Drag to orbit • Pinch/scroll to zoom • Tap any glowing 3D object';
+    setView(0, 0.34, 24, 0, 3.2, 0);
+    showToast('Welcome to your 3D Himalayan Winter Wonderland, Zenii! ✨', 4200);
+  }
+  registerClickable(boxBase, openGiftBox);
+  registerClickable(lidMesh, openGiftBox);
+  registerClickable(giftTag, openGiftBox);
+
+  // ---------------- STATION 2: 3D PARTICLE HEART + CRYSTAL LOVE METER ----------------
+  var heartGroup = new THREE.Group();
+  heartGroup.position.set(0, 4.4, 0);
+  worldGroup.add(heartGroup);
+
+  var hCount = 2400;
+  var hPos = new Float32Array(hCount * 3);
+  var hCol = new Float32Array(hCount * 3);
+  var cPink = new THREE.Color(0xff4d88);
+  var cGold = new THREE.Color(0xffd27d);
+  for (var hi = 0; hi < hCount; hi++) {
+    var t = Math.random() * Math.PI * 2;
+    var u = Math.pow(Math.random(), 0.45);
+    var hx = 16 * Math.pow(Math.sin(t), 3);
+    var hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    var hz = (Math.random() - 0.5) * 7.5 * (1 - u * 0.35);
+    hPos[hi * 3] = hx * 0.135 * u;
+    hPos[hi * 3 + 1] = hy * 0.135 * u;
+    hPos[hi * 3 + 2] = hz * 0.135;
+    var mix = cPink.clone().lerp(cGold, Math.random() * 0.45);
+    hCol[hi * 3] = mix.r; hCol[hi * 3 + 1] = mix.g; hCol[hi * 3 + 2] = mix.b;
+  }
+  var heartGeo = new THREE.BufferGeometry();
+  heartGeo.setAttribute('position', new THREE.BufferAttribute(hPos, 3));
+  heartGeo.setAttribute('color', new THREE.BufferAttribute(hCol, 3));
+  var heartPts = new THREE.Points(heartGeo, new THREE.PointsMaterial({
+    size: 0.2, vertexColors: true, map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  heartGroup.add(heartPts);
+
+  var heartHit = new THREE.Mesh(
+    new THREE.SphereGeometry(2.3, 16, 16),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  heartGroup.add(heartHit);
+
+  // Crystal Love Meter column beside heart
+  var meterGroup = new THREE.Group();
+  meterGroup.position.set(3.5, 0, 0);
+  worldGroup.add(meterGroup);
+
+  var meterShell = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.52, 0.52, 4.6, 20, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0xaad4ff, transparent: true, opacity: 0.25, roughness: 0.1, metalness: 0.2, side: THREE.DoubleSide })
+  );
+  meterShell.position.y = 2.6;
+  meterGroup.add(meterShell);
+
+  var meterBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.75, 0.85, 0.4, 20),
+    ribbonMat
+  );
+  meterBase.position.y = 0.2;
+  meterGroup.add(meterBase);
+
+  var meterFill = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.42, 0.42, 4.2, 20),
+    new THREE.MeshStandardMaterial({ color: 0xff4d88, emissive: 0xff2e74, emissiveIntensity: 0.8 })
+  );
+  meterFill.position.y = 0.5;
+  meterFill.scale.y = 0.18;
+  meterGroup.add(meterFill);
+
+  var loveLevel = 1;
+  var heartPulseBoost = 0;
+  var meterLabel = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeBadgeTexture('Love: 20% — Tap Heart ❤️', 'rgba(40,10,30,0.9)', '#ff9ec2'),
+    transparent: true
+  }));
+  meterLabel.scale.set(4.5, 1.1, 1);
+  meterLabel.position.set(0, 5.6, 0);
+  meterGroup.add(meterLabel);
+
+  function tapHeart() {
+    heartPulseBoost = 1.0;
+    loveLevel = Math.min(6, loveLevel + 1);
+    var pcts = ['20%', '45%', '70%', '95%', '100%', '∞% BEYOND HIMALAYAS'];
+    var scaleY = Math.min(1.08, 0.18 + (loveLevel - 1) * 0.18);
+    meterFill.scale.y = scaleY;
+    meterFill.position.y = 0.4 + 2.1 * scaleY;
+    meterLabel.material.map.dispose();
+    meterLabel.material.map = makeBadgeTexture(
+      loveLevel >= 6 ? '∞% — BEYOND THE HIMALAYAS ❤️' : ('Love: ' + pcts[loveLevel - 1] + ' — Tap Again!'),
+      loveLevel >= 6 ? 'rgba(130,20,65,0.94)' : 'rgba(40,10,30,0.9)',
+      loveLevel >= 6 ? '#ffe29c' : '#ff9ec2'
+    );
+    playChime(392 + loveLevel * 75, 1.1, 0.15, 'sine');
+    spawnBurst(heartGroup.position, loveLevel >= 6 ? 0xffd884 : 0xff5c96, loveLevel >= 6 ? 90 : 38);
+    if (loveLevel >= 6) {
+      playArpeggio([523.25, 659.25, 783.99, 1046.5], 85);
+      showToast('Love Meter overflowed! ∞% — Beyond the Himalayas for you, Zenii ❤️', 4000);
+    } else {
+      showToast('Heart pulsed! Keep tapping to fill the Crystal Love Meter ❤️', 2200);
+    }
+  }
+  registerClickable(heartHit, tapHeart);
+  registerClickable(meterShell, tapHeart);
+
+  // ---------------- STATION 3: GLASS JAR OF 12 PROMISES ----------------
+  var promises = [
+    '1. I promise to always listen to you sing and be your loudest fan.',
+    '2. I promise to stand by you through every quiet night and every bright morning.',
+    '3. I promise to never let miles between Assam and Arughat make you feel alone.',
+    '4. I promise to make you smile even on the days you feel like hiding from the world.',
+    '5. I promise to cherish your laughter like my favorite melody.',
+    '6. I promise to be patient, gentle, and honest with your heart.',
+    '7. I promise to celebrate every little win in your life as if it were my own.',
+    '8. I promise to remind you how deeply loved you are whenever doubt creeps in.',
+    '9. I promise to keep choosing you, not just on Christmas, but every single day.',
+    '10. I promise to protect our warmth and never take a single moment with you for granted.',
+    '11. I promise to cross every distance until our winter nights are spent side by side.',
+    '12. I promise you my whole heart, Zenii — today, tomorrow, and always.'
+  ];
+  var promiseIdx = -1;
+
+  var jarGroup = new THREE.Group();
+  jarGroup.position.set(-10.5, 0, 5.5);
+  worldGroup.add(jarGroup);
+
+  var jarPedestal = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.5, 1.8, 0.6, 24),
+    new THREE.MeshStandardMaterial({ color: 0x26345e, roughness: 0.7 })
+  );
+  jarPedestal.position.y = 0.3;
+  jarGroup.add(jarPedestal);
+
+  var jarGlass = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.1, 1.15, 2.5, 24),
+    new THREE.MeshStandardMaterial({ color: 0xcbe6ff, transparent: true, opacity: 0.3, roughness: 0.1, metalness: 0.1 })
+  );
+  jarGlass.position.y = 1.85;
+  jarGroup.add(jarGlass);
+
+  var jarCork = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.75, 0.68, 0.45, 20),
+    new THREE.MeshStandardMaterial({ color: 0xa66b3a, roughness: 0.85 })
+  );
+  jarCork.position.y = 3.2;
+  jarGroup.add(jarCork);
+
+  // Glowing promise fireflies inside jar
+  var jarFlies = [];
+  for (var jf = 0; jf < 12; jf++) {
+    var fly = new THREE.Mesh(
+      new THREE.SphereGeometry(0.09, 8, 8),
+      new THREE.MeshBasicMaterial({ color: jf % 2 === 0 ? 0xffe28a : 0xff9ec2 })
+    );
+    fly.position.set((Math.random() - 0.5) * 1.3, 1.0 + Math.random() * 1.7, (Math.random() - 0.5) * 1.3);
+    jarGroup.add(fly);
+    jarFlies.push(fly);
+  }
+
+  var jarBadge = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeBadgeTexture('Jar of 12 Promises 🫙', 'rgba(18,26,56,0.9)', '#ffe29c'),
+    transparent: true
+  }));
+  jarBadge.scale.set(4.2, 1.05, 1);
+  jarBadge.position.set(0, 4.3, 0);
+  jarGroup.add(jarBadge);
+
+  var promiseCard = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.8, 3.6),
+    new THREE.MeshBasicMaterial({
+      map: makeCardTexture('Jar of 12 Promises', 'Tap the glowing jar to pull out a Christmas promise written just for you, Zenii.', 'Promise 0 of 12', 'parchment'),
+      side: THREE.DoubleSide, transparent: true
+    })
+  );
+  promiseCard.position.set(0, 6.4, 0);
+  promiseCard.visible = false;
+  jarGroup.add(promiseCard);
+
+  var corkPop = 0;
+  function tapJar() {
+    promiseIdx = (promiseIdx + 1) % promises.length;
+    corkPop = 1.0;
+    promiseCard.visible = true;
+    promiseCard.material.map.dispose();
+    promiseCard.material.map = makeCardTexture(
+      'A Promise for Zenii',
+      promises[promiseIdx],
+      'Promise ' + (promiseIdx + 1) + ' of 12  •  Tap jar for next',
+      'parchment'
+    );
+    playChime(587.33 + promiseIdx * 24, 1.1, 0.14, 'sine');
+    spawnBurst(new THREE.Vector3(-10.5, 3.4, 5.5), 0xffe28a, 35);
+    showToast('Promise ' + (promiseIdx + 1) + ' of 12 unfurled! Tap again for the next.', 2400);
+  }
+  registerClickable(jarGlass, tapJar);
+  registerClickable(jarCork, tapJar);
+  registerClickable(promiseCard, tapJar);
+
+  // ---------------- STATION 4: ASSAM <-> ARUGHAT STARLIGHT BRIDGE ----------------
+  var bridgeGroup = new THREE.Group();
+  bridgeGroup.position.set(0, 0, -13.5);
+  worldGroup.add(bridgeGroup);
+
+  var bridgeCurve = new THREE.QuadraticBezierCurve3(
+    new THREE.Vector3(-11, 2.2, 0),
+    new THREE.Vector3(0, 7.6, 0),
+    new THREE.Vector3(11, 2.2, 0)
+  );
+  var bridgeTube = new THREE.Mesh(
+    new THREE.TubeGeometry(bridgeCurve, 48, 0.14, 12, false),
+    new THREE.MeshBasicMaterial({ color: 0xffd884, transparent: true, opacity: 0.85 })
+  );
+  bridgeGroup.add(bridgeTube);
+
+  function makeTower(x, labelText, colorHex) {
+    var tg = new THREE.Group();
+    tg.position.set(x, 0, 0);
+    var pillar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.72, 3.2, 16),
+      new THREE.MeshStandardMaterial({ color: 0x22305c, roughness: 0.6 })
+    );
+    pillar.position.y = 1.6;
+    var orb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.55, 20, 20),
+      new THREE.MeshBasicMaterial({ color: colorHex })
+    );
+    orb.position.y = 3.5;
+    var tag = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeBadgeTexture(labelText, 'rgba(14,20,46,0.9)', '#ffe29c'),
+      transparent: true
+    }));
+    tag.scale.set(4.0, 1.0, 1);
+    tag.position.y = 4.9;
+    tg.add(pillar, orb, tag);
+    bridgeGroup.add(tg);
+    return orb;
+  }
+
+  var towerAssam = makeTower(-11, 'Assam (Me) ✨', 0x7fd4ff);
+  var towerArughat = makeTower(11, 'Arughat (Zenii) ❤️', 0xff82b0);
+
+  var cometMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.52, 20, 20),
+    new THREE.MeshBasicMaterial({ color: 0xfff0b8 })
+  );
+  var cometHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeCircleGlowTexture('rgba(255,255,255,1)', 'rgba(255,175,110,0.8)'),
+    transparent: true, blending: THREE.AdditiveBlending
+  }));
+  cometHalo.scale.set(2.8, 2.8, 1);
+  cometMesh.add(cometHalo);
+  bridgeGroup.add(cometMesh);
+
+  var cometT = 0.08;
+  var cometDir = 1;
+  var cometFlying = false;
+
+  var bridgeCard = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.2, 3.4),
+    new THREE.MeshBasicMaterial({
+      map: makeCardTexture('Assam ↔ Arughat Bridge', 'Tap either glowing tower or the starlight comet to send my Christmas love flying across the Himalayas to you.', 'Distance means nothing when you mean everything', 'night'),
+      side: THREE.DoubleSide, transparent: true
+    })
+  );
+  bridgeCard.position.set(0, 10.2, 0);
+  bridgeGroup.add(bridgeCard);
+
+  function launchComet() {
+    cometFlying = true;
+    cometDir = cometT < 0.5 ? 1 : -1;
+    playArpeggio([523.25, 659.25, 783.99, 987.77], 75);
+    showToast(cometDir > 0 ? 'Sending love from Assam → Arughat! 🌠' : 'Sending love from Arughat → Assam! 🌠', 2800);
+  }
+  registerClickable(towerAssam, launchComet);
+  registerClickable(towerArughat, launchComet);
+  registerClickable(cometMesh, launchComet);
+
+  // ---------------- STATION 5: CRYSTAL MUSIC BOX + WIND-UP KEY ----------------
+  var musicGroup = new THREE.Group();
+  musicGroup.position.set(11.5, 0, 4.5);
+  musicGroup.rotation.y = -0.65;
+  worldGroup.add(musicGroup);
+
+  var stage = new THREE.Mesh(
+    new THREE.CylinderGeometry(4.4, 4.8, 0.5, 32),
+    new THREE.MeshStandardMaterial({ color: 0x1a264d, roughness: 0.5, metalness: 0.2 })
+  );
+  stage.position.y = 0.25;
+  musicGroup.add(stage);
+
+  var noteFreqs = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
+  var noteKeys = ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K'];
+  var noteColors = [0xff6b9d, 0xff9e6b, 0xffd166, 0x7ef29d, 0x6bdcff, 0x8ea4ff, 0xc38eff, 0xff85c8];
+  var pillars = [];
+
+  for (var ni = 0; ni < 8; ni++) {
+    var px = -3.15 + ni * 0.9;
+    var ph = 1.6 + ni * 0.24;
+    var pMat = new THREE.MeshStandardMaterial({
+      color: noteColors[ni],
+      emissive: noteColors[ni],
+      emissiveIntensity: 0.32,
+      roughness: 0.2,
+      metalness: 0.15,
+      transparent: true,
+      opacity: 0.88
+    });
+    var pillar = new THREE.Mesh(new THREE.BoxGeometry(0.62, ph, 0.62), pMat);
+    pillar.position.set(px, 0.5 + ph / 2, 0);
+    musicGroup.add(pillar);
+    pillars.push({ mesh: pillar, glow: 0, baseY: 0.5 + ph / 2 });
+
+    (function(idx, meshRef) {
+      registerClickable(meshRef, function() {
+        triggerNote(idx);
+      });
+    })(ni, pillar);
+  }
+
+  function triggerNote(idx) {
+    if (idx < 0 || idx >= pillars.length) return;
+    pillars[idx].glow = 1.0;
+    playChime(noteFreqs[idx], 1.2, 0.15, 'sine');
+    var wp = new THREE.Vector3();
+    pillars[idx].mesh.getWorldPosition(wp);
+    wp.y += 1.0;
+    spawnBurst(wp, noteColors[idx], 18);
+  }
+
+  // Golden Wind-Up Key for "Silent Night"
+  var keyGroup = new THREE.Group();
+  keyGroup.position.set(0, 1.5, 2.7);
+  var keyShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.2, 12), ribbonMat);
+  var keyLoop1 = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.12, 10, 20), ribbonMat);
+  keyLoop1.position.set(-0.42, 0.65, 0);
+  var keyLoop2 = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.12, 10, 20), ribbonMat);
+  keyLoop2.position.set(0.42, 0.65, 0);
+  keyGroup.add(keyShaft, keyLoop1, keyLoop2);
+  musicGroup.add(keyGroup);
+
+  var musicBadge = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeBadgeTexture('Tap Key: Silent Night 🎵', 'rgba(20,18,52,0.9)', '#ffe29c'),
+    transparent: true
+  }));
+  musicBadge.scale.set(4.5, 1.05, 1);
+  musicBadge.position.set(0, 4.6, 0);
+  musicGroup.add(musicBadge);
+
+  var lullabyPlaying = false;
+  var lullabyTimers = [];
+  var silentNight = [
+    [4, 0], [5, 500], [4, 750], [2, 1150],
+    [4, 1900], [5, 2400], [4, 2650], [2, 3050],
+    [7, 3850], [7, 4500], [6, 4950],
+    [5, 5750], [5, 6400], [4, 6850],
+    [5, 7650], [5, 8250], [7, 8650], [6, 9150], [5, 9500],
+    [4, 10050], [5, 10550], [4, 10850], [2, 11300]
+  ];
+
+  function toggleLullaby() {
+    if (lullabyPlaying) {
+      lullabyPlaying = false;
+      lullabyTimers.forEach(clearTimeout);
+      lullabyTimers = [];
+      showToast('Music box paused 🎵', 1800);
+      return;
+    }
+    lullabyPlaying = true;
+    showToast('Playing "Silent Night" for our favorite singer, Zenii 🎶', 3600);
+    silentNight.forEach(function(pair) {
+      var id = setTimeout(function() {
+        if (lullabyPlaying) triggerNote(pair[0]);
+      }, pair[1]);
+      lullabyTimers.push(id);
+    });
+    var endId = setTimeout(function() { lullabyPlaying = false; }, 12500);
+    lullabyTimers.push(endId);
+  }
+  registerClickable(keyShaft, toggleLullaby);
+  registerClickable(keyLoop1, toggleLullaby);
+  registerClickable(keyLoop2, toggleLullaby);
+  registerClickable(musicBadge, toggleLullaby);
+
+  window.addEventListener('keydown', function(e) {
+    var k = (e.key || '').toUpperCase();
+    var idx = noteKeys.indexOf(k);
+    if (idx !== -1 && giftOpened) triggerNote(idx);
+  });
+
+  // ---------------- STATION 6: 10-STAR HEART CONSTELLATION ----------------
+  var starReasons = [
+    'Your voice when you sing — it turns any ordinary evening into magic.',
+    'The way you bring warmth into my life even from miles away.',
+    'Your playful banter that always catches me smiling at my screen.',
+    'How deeply and honestly you feel everything.',
+    'Your gentle heart and the kindness you show without even trying.',
+    'Every late-night conversation that makes time disappear.',
+    'The courage you carry every single day.',
+    'How just seeing your name light up my phone makes my whole day better.',
+    'The way you make distance feel temporary and love feel permanent.',
+    'Simply being you — Zenii, my favorite person under these stars.'
+  ];
+  var starGroup = new THREE.Group();
+  starGroup.position.set(0, 14.5, -24);
+  worldGroup.add(starGroup);
+
+  var starPoints = [
+    new THREE.Vector3(0, 2.2, 0),
+    new THREE.Vector3(-2.6, 3.9, 0),
+    new THREE.Vector3(-5.0, 2.4, 0),
+    new THREE.Vector3(-4.2, -0.4, 0),
+    new THREE.Vector3(-2.0, -2.5, 0),
+    new THREE.Vector3(0, -4.4, 0),
+    new THREE.Vector3(2.0, -2.5, 0),
+    new THREE.Vector3(4.2, -0.4, 0),
+    new THREE.Vector3(5.0, 2.4, 0),
+    new THREE.Vector3(2.6, 3.9, 0)
+  ];
+
+  var litStars = [];
+  var starMeshes = [];
+  var starLinesGroup = new THREE.Group();
+  starGroup.add(starLinesGroup);
+
+  var starCard = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.6, 4.2),
+    new THREE.MeshBasicMaterial({
+      map: makeCardTexture('Heart Constellation (0/10)', 'Tap any of the 10 sky stars to light it gold and reveal why I adore you, Zenii.', 'Light all 10 stars to complete the heart', 'night'),
+      side: THREE.DoubleSide, transparent: true
+    })
+  );
+  starCard.position.set(0, -8.2, 1.5);
+  starGroup.add(starCard);
+
+  starPoints.forEach(function(pt, idx) {
+    var sm = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.55, 0),
+      new THREE.MeshStandardMaterial({ color: 0xaad0ff, emissive: 0x3b68c4, emissiveIntensity: 0.7, roughness: 0.2 })
+    );
+    sm.position.copy(pt);
+    starGroup.add(sm);
+    starMeshes.push(sm);
+    litStars.push(false);
+
+    registerClickable(sm, function() {
+      if (!litStars[idx]) {
+        litStars[idx] = true;
+        sm.material.color.setHex(0xffe184);
+        sm.material.emissive.setHex(0xffb830);
+        sm.material.emissiveIntensity = 1.1;
+        var nextPt = starPoints[(idx + 1) % starPoints.length];
+        var lineGeo = new THREE.BufferGeometry().setFromPoints([pt, nextPt]);
+        var line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xffdf85, transparent: true, opacity: 0.85 }));
+        starLinesGroup.add(line);
+      }
+      var countLit = litStars.filter(Boolean).length;
+      starCard.material.map.dispose();
+      starCard.material.map = makeCardTexture(
+        'Star ' + (idx + 1) + ' of 10  •  (' + countLit + '/10 Lit)',
+        starReasons[idx],
+        countLit === 10 ? 'All 10 stars lit! You are my whole sky, Zenii ⭐' : 'Tap more stars to connect the constellation',
+        'night'
+      );
+      playChime(523.25 + idx * 48, 1.15, 0.14, 'sine');
+      var wp = new THREE.Vector3();
+      sm.getWorldPosition(wp);
+      spawnBurst(wp, 0xffe184, 34);
+      if (countLit === 10) {
+        playArpeggio([523.25, 659.25, 783.99, 1046.5, 1318.5], 80);
+        showToast('Constellation complete! Every star in the sky spells you, Zenii ⭐', 4000);
+      }
+    });
+  });
+
+  // ---------------- STATION 7: 8 FLOATING BILINGUAL NEPALI SKY LANTERNS ----------------
+  var lanternWishes = [
+    ['मेरी क्रिसमस, जेनी ✨', 'Merry Christmas, Zenii — may your night glow as warmly as your smile.'],
+    ['तिमी मेरो संसार हौ ❤️', 'You are my world — even across every hill and river between us.'],
+    ['सधैं मुस्कुराइरहनू 🌸', 'Keep smiling always — your happiness is my favorite Christmas wish.'],
+    ['तिम्रो आवाज मेरो मनको गीत हो 🎶', 'Your voice is the song of my heart — never stop singing.'],
+    ['तिमी बिना अधुरो छु 🌙', 'Without you, the night sky is incomplete.'],
+    ['हरेक जुनीमा तिमी नै चाहिन्छ ✨', 'In every lifetime, I would still find my way back to you.'],
+    ['जाडोमा न्यानो माया 🧣', 'Sending you warm love for every chilly winter night in Arughat.'],
+    ['म तिमीलाई धेरै माया गर्छु ❤️', 'I love you so much, Zenii — today and every Christmas to come.']
+  ];
+
+  var lanternsGroup = new THREE.Group();
+  worldGroup.add(lanternsGroup);
+  var lanterns = [];
+
+  var lanternCard = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.4, 3.6),
+    new THREE.MeshBasicMaterial({
+      map: makeCardTexture('Nepali Sky Lanterns 🏮', 'Tap any glowing lantern floating above the valley to lift it higher and read a bilingual Christmas wish.', '8 Wishes Floating to Arughat', 'rose'),
+      side: THREE.DoubleSide, transparent: true
+    })
+  );
+  lanternCard.position.set(-14.5, 8.8, -6.5);
+  lanternCard.rotation.y = 0.75;
+  worldGroup.add(lanternCard);
+
+  for (var li = 0; li < 8; li++) {
+    var lang = (li / 8) * Math.PI * 2;
+    var lr = 16.5 + (li % 2) * 3.5;
+    var lg = new THREE.Group();
+    lg.position.set(Math.cos(lang) * lr, 6.2 + (li % 3) * 1.9, Math.sin(lang) * lr);
+
+    var bodyM = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.62, 0.42, 1.35, 14),
+      new THREE.MeshStandardMaterial({ color: 0xffa64d, emissive: 0xff6b2b, emissiveIntensity: 0.9, roughness: 0.4 })
+    );
+    var capM = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.64, 0.64, 0.1, 14),
+      new THREE.MeshBasicMaterial({ color: 0x5c1a1b })
+    );
+    capM.position.y = 0.7;
+    lg.add(bodyM, capM);
+    lanternsGroup.add(lg);
+    lanterns.push({ group: lg, baseY: lg.position.y, phase: li * 0.9, lift: 0 });
+
+    (function(idx, lObj, meshRef) {
+      registerClickable(meshRef, function() {
+        lObj.lift = 2.6;
+        lanternCard.material.map.dispose();
+        lanternCard.material.map = makeCardTexture(
+          lanternWishes[idx][0],
+          lanternWishes[idx][1],
+          'Sky Lantern ' + (idx + 1) + ' of 8  •  Merry Christmas, Zenii 🏮',
+          'rose'
+        );
+        playChime(440 + idx * 42, 1.25, 0.14, 'sine');
+        var wp = new THREE.Vector3();
+        lObj.group.getWorldPosition(wp);
+        spawnBurst(wp, 0xffaa55, 36);
+        showToast(lanternWishes[idx][0] + ' — ' + lanternWishes[idx][1], 4000);
+      });
+    })(li, lanterns[li], bodyM);
+  }
+
+  // ---------------- STATION 8: 3D CHRISTMAS TREE OF COMPLIMENTS ----------------
+  var compliments = [
+    'You have the kindest, brightest soul I have ever known.',
+    'Your singing could melt the snow right off the Himalayas.',
+    'Even on your quietest days, you make my world feel warmer.',
+    'Your smile is genuinely my favorite sight in the entire universe.',
+    'You are effortlessly adorable — even when you pretend to be mad at me.',
+    'You make every ordinary day feel like Christmas morning.',
+    'Your strength and softness together are rare and unforgettable.',
+    'You are my favorite notification, my favorite voice, and my favorite person.'
+  ];
+
+  var treeGroup = new THREE.Group();
+  treeGroup.position.set(12.2, 0, -6.8);
+  worldGroup.add(treeGroup);
+
+  var trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.45, 0.6, 1.6, 12),
+    new THREE.MeshStandardMaterial({ color: 0x54321c, roughness: 0.9 })
+  );
+  trunk.position.y = 0.8;
+  treeGroup.add(trunk);
+
+  var pineMat = new THREE.MeshStandardMaterial({ color: 0x134a36, roughness: 0.85, flatShading: true });
+  var tier1 = new THREE.Mesh(new THREE.ConeGeometry(2.8, 3.0, 10), pineMat); tier1.position.y = 2.6;
+  var tier2 = new THREE.Mesh(new THREE.ConeGeometry(2.2, 2.7, 10), pineMat); tier2.position.y = 4.4;
+  var tier3 = new THREE.Mesh(new THREE.ConeGeometry(1.5, 2.3, 10), pineMat); tier3.position.y = 6.0;
+  treeGroup.add(tier1, tier2, tier3);
+
+  var treeStar = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.55, 0),
+    new THREE.MeshBasicMaterial({ color: 0xffe484 })
+  );
+  treeStar.position.y = 7.45;
+  treeGroup.add(treeStar);
+
+  var treeCard = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.0, 3.5),
+    new THREE.MeshBasicMaterial({
+      map: makeCardTexture('Tree of Compliments 🎄', 'Tap any golden or rose-gold ornament on the Christmas tree to reveal a sweet compliment for you, Zenii.', '8 Ornaments Waiting', 'rose'),
+      side: THREE.DoubleSide, transparent: true
+    })
+  );
+  treeCard.position.set(0, 9.8, 0);
+  treeCard.rotation.y = -0.65;
+  treeGroup.add(treeCard);
+
+  var ornCoords = [
+    [1.8, 2.1, 1.2], [-1.7, 2.3, 1.3], [0.2, 2.4, 2.1], [-1.5, 3.9, 1.0],
+    [1.4, 4.1, 1.1], [0.0, 4.4, 1.6], [0.85, 5.5, 0.7], [-0.85, 5.7, 0.7]
+  ];
+  ornCoords.forEach(function(c, idx) {
+    var orn = new THREE.Mesh(
+      new THREE.SphereGeometry(0.28, 16, 16),
+      new THREE.MeshStandardMaterial({
+        color: idx % 2 === 0 ? 0xffd166 : 0xff75a0,
+        emissive: idx % 2 === 0 ? 0x9e6700 : 0x8f1a46,
+        emissiveIntensity: 0.75,
+        metalness: 0.65,
+        roughness: 0.2
+      })
+    );
+    orn.position.set(c[0], c[1], c[2]);
+    treeGroup.add(orn);
+    registerClickable(orn, function() {
+      treeCard.material.map.dispose();
+      treeCard.material.map = makeCardTexture(
+        'Ornament #' + (idx + 1) + ' for Zenii 🎄',
+        compliments[idx],
+        'Tap another ornament for more Christmas love ✨',
+        'rose'
+      );
+      playChime(587.33 + idx * 55, 1.15, 0.14, 'sine');
+      var wp = new THREE.Vector3();
+      orn.getWorldPosition(wp);
+      spawnBurst(wp, idx % 2 === 0 ? 0xffd166 : 0xff75a0, 32);
+      showToast(compliments[idx], 3600);
+    });
+  });
+
+  // ---------------- STATION 9: 3-PAGE WAX-SEALED CHRISTMAS LETTER ----------------
+  var letterPages = [
+    'My Dearest Zenii,\n\nMerry Christmas! Even though Assam and Arughat are separated by miles of hills and winter sky, not a single day goes by without you being the warmest part of my thoughts.',
+    'I built this little 3D winter world for you because you deserve magic that never fades. From the music box for your love of singing, to the sky lanterns carrying wishes in Nepali, every spark here belongs to you.',
+    'Thank you for being my favorite voice, my favorite laugh, and my favorite person. No matter how far apart we are this December 25, my heart is right there beside you.\n\nForever yours,\nSushanta ❤️'
+  ];
+  var letterPage = 0;
+  var letterOpen = false;
+
+  var letterGroup = new THREE.Group();
+  letterGroup.position.set(0, 0, 12.2);
+  letterGroup.rotation.y = Math.PI;
+  worldGroup.add(letterGroup);
+
+  var desk = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.7, 2.0, 0.7, 24),
+    new THREE.MeshStandardMaterial({ color: 0x26345e, roughness: 0.7 })
+  );
+  desk.position.y = 0.35;
+  letterGroup.add(desk);
+
+  var envelope = new THREE.Mesh(
+    new THREE.BoxGeometry(2.6, 0.18, 1.8),
+    new THREE.MeshStandardMaterial({ color: 0xfff1d6, roughness: 0.6 })
+  );
+  envelope.position.set(0, 0.85, 0);
+  letterGroup.add(envelope);
+
+  var waxSeal = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.32, 0.32, 0.08, 20),
+    new THREE.MeshStandardMaterial({ color: 0xb81432, emissive: 0x520514, emissiveIntensity: 0.5, roughness: 0.3 })
+  );
+  waxSeal.position.set(0, 0.96, 0.15);
+  letterGroup.add(waxSeal);
+
+  var letterBadge = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeBadgeTexture('Tap Wax Seal: Letter 💌', 'rgba(110,16,38,0.92)', '#ffe29c'),
+    transparent: true
+  }));
+  letterBadge.scale.set(4.5, 1.05, 1);
+  letterBadge.position.set(0, 2.3, 0);
+  letterGroup.add(letterBadge);
+
+  var parchmentGroup = new THREE.Group();
+  parchmentGroup.position.set(0, 4.6, 0);
+  parchmentGroup.visible = false;
+  letterGroup.add(parchmentGroup);
+
+  var letterPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.8, 4.3),
+    new THREE.MeshBasicMaterial({
+      map: makeCardTexture('Christmas Letter — Page 1/3', letterPages[0], 'Use the 3D tabs below to turn pages', 'parchment'),
+      side: THREE.DoubleSide
+    })
+  );
+  parchmentGroup.add(letterPlane);
+
+  function makeTab3D(text, x, bg) {
+    var m = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.9, 0.55),
+      new THREE.MeshBasicMaterial({ map: makeBadgeTexture(text, bg, '#fff4dc'), transparent: true, side: THREE.DoubleSide })
+    );
+    m.position.set(x, -2.6, 0.05);
+    parchmentGroup.add(m);
+    return m;
+  }
+  var tabPrev = makeTab3D('← Prev', -2.2, 'rgba(30,22,52,0.94)');
+  var tabNext = makeTab3D('Next →', 0.0, 'rgba(30,22,52,0.94)');
+  var tabClose = makeTab3D('✕ Close', 2.2, 'rgba(128,22,46,0.94)');
+
+  function renderLetterPage() {
+    letterPlane.material.map.dispose();
+    letterPlane.material.map = makeCardTexture(
+      'Christmas Letter — Page ' + (letterPage + 1) + ' of 3',
+      letterPages[letterPage],
+      'Written with all my love for Zenii • Dec 25',
+      'parchment'
+    );
+  }
+
+  function openLetter() {
+    letterOpen = true;
+    parchmentGroup.visible = true;
+    renderLetterPage();
+    playArpeggio([523.25, 659.25, 783.99], 90);
+    spawnBurst(new THREE.Vector3(0, 1.5, 12.2), 0xffd884, 42);
+    showToast('Wax seal broken! Read your 3-page Christmas letter 💌', 3000);
+  }
+  registerClickable(waxSeal, openLetter);
+  registerClickable(envelope, openLetter);
+  registerClickable(letterBadge, openLetter);
+  registerClickable(tabPrev, function() {
+    letterPage = (letterPage + letterPages.length - 1) % letterPages.length;
+    renderLetterPage();
+    playChime(440, 0.7, 0.12);
+  });
+  registerClickable(tabNext, function() {
+    letterPage = (letterPage + 1) % letterPages.length;
+    renderLetterPage();
+    playChime(554.37, 0.7, 0.12);
+  });
+  registerClickable(tabClose, function() {
+    letterOpen = false;
+    parchmentGroup.visible = false;
+    playChime(392, 0.6, 0.1);
+  });
+
+  // ---------------- STATION 10: WARM CHRISTMAS HUG HEARTH ORB ----------------
+  var hugGroup = new THREE.Group();
+  hugGroup.position.set(-6.5, 2.2, 10.2);
+  worldGroup.add(hugGroup);
+
+  var hugOrb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.95, 28, 28),
+    new THREE.MeshStandardMaterial({ color: 0xff8ea8, emissive: 0xff547c, emissiveIntensity: 0.85, roughness: 0.18 })
+  );
+  hugGroup.add(hugOrb);
+
+  var hugRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.35, 0.06, 12, 36),
+    new THREE.MeshBasicMaterial({ color: 0xffd884, transparent: true, opacity: 0.75 })
+  );
+  hugGroup.add(hugRing);
+
+  var hugBadge = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeBadgeTexture('Warm Christmas Hug 🤗', 'rgba(130,28,60,0.9)', '#ffe29c'),
+    transparent: true
+  }));
+  hugBadge.scale.set(4.2, 1.0, 1);
+  hugBadge.position.set(0, 1.9, 0);
+  hugGroup.add(hugBadge);
+
+  var isHugging = false;
+  var hugGlowEl = document.getElementById('hug-glow');
+
+  function setHug(active) {
+    if (isHugging === active) return;
+    isHugging = active;
+    if (active) {
+      hugGlowEl.classList.add('active');
+      startHugChord();
+      spawnBurst(hugGroup.position, 0xff88b0, 48);
+      showToast('Sending you the warmest Christmas hug across the miles, Zenii 🤗❤️', 3500);
+    } else {
+      hugGlowEl.classList.remove('active');
+      stopHugChord();
+    }
+  }
+
+  registerClickable(hugOrb, function() {
+    setHug(true);
+    setTimeout(function() { setHug(false); }, 2800);
+  });
+
+  var dockHugBtn = document.getElementById('dock-hug');
+  dockHugBtn.addEventListener('pointerdown', function(e) { e.preventDefault(); setHug(true); });
+  window.addEventListener('pointerup', function() { if (isHugging) setHug(false); });
+  window.addEventListener('pointercancel', function() { if (isHugging) setHug(false); });
+
+  // ---------------- CAMERA DOCK PRESETS ----------------
+  var views = {
+    overview: [0, 0.34, 24, 0, 3.2, 0],
+    heart:    [0.2, 0.2, 9.5, 1.2, 4.2, 0],
+    jar:      [-0.55, 0.24, 9.2, -10.5, 3.6, 5.5],
+    bridge:   [0, 0.24, 20.5, 0, 5.8, -13.5],
+    music:    [-0.65, 0.28, 9.8, 11.5, 2.3, 4.5],
+    stars:    [0, 0.14, 18.5, 0, 11.5, -24],
+    lanterns: [-0.8, 0.22, 16.5, -14.5, 8.2, -6.5],
+    tree:     [0.55, 0.22, 12.8, 12.2, 5.4, -6.8],
+    letter:   [Math.PI, 0.2, 9.2, 0, 3.2, 12.2]
+  };
+
+  var dockBtns = document.querySelectorAll('.dock-btn[data-view]');
+  dockBtns.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var v = views[btn.getAttribute('data-view')];
+      if (!v) return;
+      dockBtns.forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      setView(v[0], v[1], v[2], v[3], v[4], v[5]);
+      playChime(659.25, 0.45, 0.08, 'sine');
+    });
+  });
+
+  // ---------------- POINTER / TOUCH ORBIT, PINCH ZOOM & RAYCAST ----------------
+  var raycaster = new THREE.Raycaster();
+  var pointerNdc = new THREE.Vector2();
+  var pointers = new Map();
+  var isDragging = false;
+  var dragMoved = 0;
+  var prevX = 0, prevY = 0;
+  var prevPinch = 0;
+
+  var dom = renderer.domElement;
+  dom.addEventListener('pointerdown', function(e) {
+    ensureAudio();
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      isDragging = true;
+      dragMoved = 0;
+      prevX = e.clientX;
+      prevY = e.clientY;
+    } else if (pointers.size === 2) {
+      var pts = Array.from(pointers.values());
+      prevPinch = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+  });
+
+  dom.addEventListener('pointermove', function(e) {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size === 2) {
+      var pts = Array.from(pointers.values());
+      var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (prevPinch > 0) {
+        camState.goalDist = Math.max(5.0, Math.min(54, camState.goalDist - (d - prevPinch) * 0.06));
+      }
+      prevPinch = d;
+      dragMoved = 999;
+      return;
+    }
+
+    if (isDragging) {
+      var dx = e.clientX - prevX;
+      var dy = e.clientY - prevY;
+      dragMoved += Math.hypot(dx, dy);
+      prevX = e.clientX;
+      prevY = e.clientY;
+      camState.goalYaw -= dx * 0.006;
+      camState.goalPitch = Math.max(0.06, Math.min(1.18, camState.goalPitch + dy * 0.005));
+    }
+  });
+
+  function handlePointerUp(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) prevPinch = 0;
+    if (pointers.size === 0) {
+      if (isDragging && dragMoved < 10) {
+        var rect = dom.getBoundingClientRect();
+        pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNdc, camera);
+        var activeList = clickables.filter(function(obj) {
+          var p = obj;
+          while (p) { if (!p.visible) return false; p = p.parent; }
+          return true;
+        });
+        var hits = raycaster.intersectObjects(activeList, false);
+        if (hits.length > 0 && hits[0].object.userData.onClick) {
+          hits[0].object.userData.onClick();
+        }
+      }
+      isDragging = false;
+    }
+  }
+  dom.addEventListener('pointerup', handlePointerUp);
+  dom.addEventListener('pointercancel', handlePointerUp);
+
+  dom.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    camState.goalDist = Math.max(5.0, Math.min(54, camState.goalDist + e.deltaY * 0.015));
+  }, { passive: false });
+
+  window.addEventListener('resize', function() {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // ---------------- ANIMATION LOOP ----------------
+  var clock = new THREE.Clock();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    var dt = Math.min(clock.getDelta(), 0.05);
+    var elapsed = clock.getElapsedTime();
+
+    updateCamera(dt);
+
+    // Snow fall
+    var sp = snowGeo.attributes.position.array;
+    for (var i = 0; i < snowCount; i++) {
+      sp[i * 3 + 1] -= snowSpd[i] * dt;
+      sp[i * 3] += Math.sin(elapsed * 0.7 + i) * 0.25 * dt;
+      if (sp[i * 3 + 1] < 0) {
+        sp[i * 3 + 1] = 35;
+        sp[i * 3] = (Math.random() - 0.5) * 85;
+        sp[i * 3 + 2] = (Math.random() - 0.5) * 85;
+      }
+    }
+    snowGeo.attributes.position.needsUpdate = true;
+
+    // Opening gift box idle / open animation
+    if (!giftOpened) {
+      giftGroup.rotation.y = elapsed * 0.45;
+      giftGroup.position.y = 1.5 + Math.sin(elapsed * 2.2) * 0.16;
+    } else if (giftOpenAnim < 1) {
+      giftOpenAnim = Math.min(1, giftOpenAnim + dt * 1.1);
+      lidGroup.position.y = 1.55 + giftOpenAnim * 4.5;
+      lidGroup.rotation.x = -giftOpenAnim * 0.9;
+      var sc = Math.max(0.001, 1 - giftOpenAnim);
+      giftGroup.scale.set(sc, sc, sc);
+      if (giftOpenAnim >= 1) giftGroup.visible = false;
+    }
+
+    if (worldGroup.visible) {
+      // Heart beat
+      heartPulseBoost = Math.max(0, heartPulseBoost - dt * 2.4);
+      var beat = 1 + Math.sin(elapsed * 3.6) * 0.05 + heartPulseBoost * 0.22;
+      heartPts.scale.set(beat, beat, beat);
+      heartPts.rotation.y = elapsed * 0.28;
+
+      // Jar cork pop & fireflies
+      if (corkPop > 0) {
+        corkPop = Math.max(0, corkPop - dt * 1.5);
+        jarCork.position.y = 3.2 + Math.sin(corkPop * Math.PI) * 1.1;
+      }
+      jarFlies.forEach(function(f, idx) {
+        f.position.y = 1.85 + Math.sin(elapsed * 2.1 + idx) * 0.7;
+      });
+      promiseCard.lookAt(camera.position);
+
+      // Bridge comet
+      if (cometFlying) {
+        cometT += cometDir * dt * 0.36;
+        if (cometT >= 0.98) { cometT = 0.98; cometFlying = false; spawnBurst(new THREE.Vector3(11, 2.8, -13.5), 0xff82b0, 48); }
+        if (cometT <= 0.02) { cometT = 0.02; cometFlying = false; spawnBurst(new THREE.Vector3(-11, 2.8, -13.5), 0x7fd4ff, 48); }
+      }
+      cometMesh.position.copy(bridgeCurve.getPoint(cometT));
+
+      // Music pillars & wind-up key
+      pillars.forEach(function(p) {
+        if (p.glow > 0) p.glow = Math.max(0, p.glow - dt * 2.2);
+        p.mesh.material.emissiveIntensity = 0.32 + p.glow * 1.4;
+        p.mesh.position.y = p.baseY + p.glow * 0.35;
+      });
+      if (lullabyPlaying) keyGroup.rotation.y += dt * 3.2;
+
+      // Constellation stars gentle spin
+      starMeshes.forEach(function(sm, idx) {
+        sm.rotation.y = elapsed * 0.9 + idx;
+        sm.rotation.x = elapsed * 0.5;
+      });
+
+      // Sky lanterns bobbing
+      lanterns.forEach(function(l) {
+        l.lift = Math.max(0, l.lift - dt * 0.9);
+        l.group.position.y = l.baseY + Math.sin(elapsed * 1.1 + l.phase) * 0.45 + l.lift;
+        l.group.rotation.y = elapsed * 0.25 + l.phase;
+      });
+
+      // Tree topper star spin
+      treeStar.rotation.y = elapsed * 1.4;
+
+      // Hug orb & warm lighting
+      hugRing.rotation.x = elapsed * 0.8;
+      hugRing.rotation.y = elapsed * 1.1;
+      var targetHugInt = isHugging ? 2.6 : 0.0;
+      hugLight.intensity += (targetHugInt - hugLight.intensity) * Math.min(1, dt * 4);
+      var hugScale = isHugging ? 1.28 + Math.sin(elapsed * 6) * 0.06 : 1.0;
+      hugOrb.scale.lerp(new THREE.Vector3(hugScale, hugScale, hugScale), Math.min(1, dt * 5));
+    }
+
+    // Update bursts
+    for (var bi = bursts.length - 1; bi >= 0; bi--) {
+      var b = bursts[bi];
+      b.life += dt;
+      if (b.life >= b.maxLife) {
+        scene.remove(b.pts);
+        b.pts.geometry.dispose();
+        b.pts.material.dispose();
+        bursts.splice(bi, 1);
+        continue;
+      }
+      var arr = b.pts.geometry.attributes.position.array;
+      for (var k = 0; k < b.vels.length; k++) {
+        b.vels[k].y -= 4.2 * dt;
+        arr[k * 3] += b.vels[k].x * dt;
+        arr[k * 3 + 1] += b.vels[k].y * dt;
+        arr[k * 3 + 2] += b.vels[k].z * dt;
+      }
+      b.pts.geometry.attributes.position.needsUpdate = true;
+      b.pts.material.opacity = 1 - b.life / b.maxLife;
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  animate();
+})();
+</script>
+</body>
+</html>
