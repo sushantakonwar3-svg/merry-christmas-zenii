@@ -519,7 +519,12 @@
   hugLight.position.set(0, 8, 8);
   scene.add(hugLight);
 
-  // ---------------- CUSTOM SMOOTH ORBIT + ZOOM CONTROLS ----------------
+  // ---------------- SILKY-SMOOTH ORBIT, INERTIA & PINCH CAMERA ----------------
+  var PITCH_MIN = -0.22;
+  var PITCH_MAX = 1.22;
+  var DIST_MIN = 4.5;
+  var DIST_MAX = 56.0;
+
   var camState = {
     yaw: 0,
     pitch: 0.28,
@@ -528,8 +533,18 @@
     goalYaw: 0,
     goalPitch: 0.28,
     goalDist: 11.5,
-    goalTarget: new THREE.Vector3(0, 2.2, 0)
+    goalTarget: new THREE.Vector3(0, 2.2, 0),
+    velYaw: 0,
+    velPitch: 0,
+    isPreset: false
   };
+
+  function shortestAngleDelta(from, to) {
+    var d = (to - from) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  }
 
   function getResponsiveDist(baseDist) {
     var aspect = window.innerWidth / Math.max(1, window.innerHeight);
@@ -540,23 +555,52 @@
   }
 
   function setView(yaw, pitch, dist, tx, ty, tz) {
-    camState.goalYaw = yaw;
-    camState.goalPitch = Math.max(0.06, Math.min(1.18, pitch));
-    camState.goalDist = Math.max(4.5, Math.min(56, getResponsiveDist(dist)));
+    camState.velYaw = 0;
+    camState.velPitch = 0;
+    camState.isPreset = true;
+    camState.goalYaw = camState.yaw + shortestAngleDelta(camState.yaw, yaw);
+    camState.goalPitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, pitch));
+    camState.goalDist = Math.max(DIST_MIN, Math.min(DIST_MAX, getResponsiveDist(dist)));
     camState.goalTarget.set(tx, ty, tz);
   }
 
   function updateCamera(dt) {
-    var k = Math.min(1, dt * 4.2);
-    camState.yaw += (camState.goalYaw - camState.yaw) * k;
-    camState.pitch += (camState.goalPitch - camState.pitch) * k;
-    camState.dist += (camState.goalDist - camState.dist) * k;
-    camState.target.lerp(camState.goalTarget, k);
+    // Apply smooth flick inertia when released
+    if (!isDragging && pointers.size === 0 && !camState.isPreset) {
+      if (Math.abs(camState.velYaw) > 0.0001 || Math.abs(camState.velPitch) > 0.0001) {
+        camState.goalYaw += camState.velYaw * dt;
+        camState.goalPitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, camState.goalPitch + camState.velPitch * dt));
+        var decay = Math.exp(-6.5 * dt);
+        camState.velYaw *= decay;
+        camState.velPitch *= decay;
+      } else {
+        camState.velYaw = 0;
+        camState.velPitch = 0;
+      }
+    }
+
+    // Snappy tracking while dragging/pinching, silky cinematic glide for station presets
+    var rotRate = (isDragging || pointers.size > 0) ? 20.0 : (camState.isPreset ? 6.8 : 11.0);
+    var kRot = 1 - Math.exp(-rotRate * dt);
+    var kZoom = 1 - Math.exp(-(pointers.size === 2 ? 18.0 : 8.5) * dt);
+    var kTarget = 1 - Math.exp(-7.2 * dt);
+
+    camState.yaw += (camState.goalYaw - camState.yaw) * kRot;
+    camState.pitch += (camState.goalPitch - camState.pitch) * kRot;
+    camState.dist += (camState.goalDist - camState.dist) * kZoom;
+    camState.target.lerp(camState.goalTarget, kTarget);
+
+    if (camState.isPreset &&
+        Math.abs(camState.goalYaw - camState.yaw) < 0.004 &&
+        Math.abs(camState.goalPitch - camState.pitch) < 0.004 &&
+        Math.abs(camState.goalDist - camState.dist) < 0.04) {
+      camState.isPreset = false;
+    }
 
     var cp = Math.cos(camState.pitch);
     var sp = Math.sin(camState.pitch);
     var x = camState.target.x + camState.dist * cp * Math.sin(camState.yaw);
-    var y = camState.target.y + camState.dist * sp;
+    var y = Math.max(1.15, camState.target.y + camState.dist * sp);
     var z = camState.target.z + camState.dist * cp * Math.cos(camState.yaw);
     if (isFinite(x) && isFinite(y) && isFinite(z)) {
       camera.position.set(x, y, z);
@@ -1563,25 +1607,32 @@
     });
   });
 
-  // ---------------- POINTER / TOUCH ORBIT, PINCH ZOOM & RAYCAST ----------------
+  // ---------------- POINTER / TOUCH ORBIT, INERTIA, PINCH ZOOM & RAYCAST ----------------
   var raycaster = new THREE.Raycaster();
   var pointerNdc = new THREE.Vector2();
   var pointers = new Map();
   var isDragging = false;
   var dragMoved = 0;
   var prevX = 0, prevY = 0;
+  var prevMoveTime = 0;
   var prevPinch = 0;
 
   var dom = renderer.domElement;
   dom.addEventListener('pointerdown', function(e) {
     ensureAudio();
+    camState.isPreset = false;
+    camState.velYaw = 0;
+    camState.velPitch = 0;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
       isDragging = true;
       dragMoved = 0;
       prevX = e.clientX;
       prevY = e.clientY;
+      prevMoveTime = performance.now();
     } else if (pointers.size === 2) {
+      isDragging = false;
+      dragMoved = 999;
       var pts = Array.from(pointers.values());
       prevPinch = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
     }
@@ -1594,30 +1645,62 @@
     if (pointers.size === 2) {
       var pts = Array.from(pointers.values());
       var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      if (prevPinch > 0) {
-        camState.goalDist = Math.max(5.0, Math.min(56, camState.goalDist - (d - prevPinch) * 0.06));
+      if (prevPinch > 8 && d > 8) {
+        camState.goalDist = Math.max(DIST_MIN, Math.min(DIST_MAX, camState.goalDist * (prevPinch / d)));
       }
       prevPinch = d;
       dragMoved = 999;
       return;
     }
 
-    if (isDragging) {
+    if (isDragging && pointers.size === 1) {
+      var now = performance.now();
+      var dtMove = Math.max(0.008, (now - prevMoveTime) / 1000);
+      prevMoveTime = now;
+
       var dx = e.clientX - prevX;
       var dy = e.clientY - prevY;
       dragMoved += Math.hypot(dx, dy);
       prevX = e.clientX;
       prevY = e.clientY;
-      camState.goalYaw -= dx * 0.006;
-      camState.goalPitch = Math.max(0.06, Math.min(1.18, camState.goalPitch + dy * 0.005));
+
+      var sensX = (Math.PI * 1.15) / Math.max(320, Math.min(window.innerWidth, 900));
+      var sensY = (Math.PI * 0.65) / Math.max(480, Math.min(window.innerHeight, 900));
+      var dYaw = -dx * sensX;
+      var dPitch = dy * sensY;
+
+      camState.goalYaw += dYaw;
+      camState.goalPitch = Math.max(PITCH_MIN, Math.min(PITCH_MAX, camState.goalPitch + dPitch));
+
+      // Smooth flick velocity estimate
+      var instVY = Math.max(-7, Math.min(7, dYaw / dtMove));
+      var instVP = Math.max(-4, Math.min(4, dPitch / dtMove));
+      camState.velYaw = camState.velYaw * 0.45 + instVY * 0.55;
+      camState.velPitch = camState.velPitch * 0.45 + instVP * 0.55;
     }
   });
 
   function handlePointerUp(e) {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) prevPinch = 0;
+
+    // Prevent jarring jump when releasing 1 finger from a 2-finger pinch
+    if (pointers.size === 1) {
+      var rem = Array.from(pointers.values())[0];
+      prevX = rem.x;
+      prevY = rem.y;
+      prevMoveTime = performance.now();
+      isDragging = true;
+      dragMoved = 999;
+      camState.velYaw = 0;
+      camState.velPitch = 0;
+      return;
+    }
+
     if (pointers.size === 0) {
       if (isDragging && dragMoved < 10) {
+        camState.velYaw = 0;
+        camState.velPitch = 0;
         var rect = dom.getBoundingClientRect();
         pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -1631,6 +1714,10 @@
         if (hits.length > 0 && hits[0].object.userData.onClick) {
           hits[0].object.userData.onClick();
         }
+      } else if (performance.now() - prevMoveTime > 90) {
+        // Finger paused before lifting — don't coast
+        camState.velYaw = 0;
+        camState.velPitch = 0;
       }
       isDragging = false;
     }
@@ -1640,7 +1727,8 @@
 
   dom.addEventListener('wheel', function(e) {
     e.preventDefault();
-    camState.goalDist = Math.max(5.0, Math.min(56, camState.goalDist + e.deltaY * 0.015));
+    camState.isPreset = false;
+    camState.goalDist = Math.max(DIST_MIN, Math.min(DIST_MAX, camState.goalDist * (1 + e.deltaY * 0.0012)));
   }, { passive: false });
 
   window.addEventListener('resize', function() {
