@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>Merry Christmas, Zenii — 3D Himalayan Winter Wonderland</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -24,88 +24,112 @@
 
   /* Top subtle title bar */
   #hud-top {
-    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left: 50%; transform: translateX(-50%);
     z-index: 20; pointer-events: none; text-align: center;
-    padding: 8px 18px; border-radius: 999px;
-    background: rgba(10, 14, 34, 0.55);
+    padding: 8px 16px; border-radius: 18px;
+    background: rgba(10, 14, 34, 0.62);
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     border: 1px solid rgba(255, 215, 130, 0.28);
     box-shadow: 0 8px 28px rgba(0,0,0,0.4);
     transition: opacity 0.6s ease;
-    max-width: 92vw;
+    max-width: calc(100vw - 24px);
+    width: max-content;
   }
   #hud-top h1 {
     font-family: 'Cinzel', Georgia, serif;
-    font-size: clamp(13px, 3.2vw, 18px);
+    font-size: clamp(13px, 3.4vw, 18px);
     letter-spacing: 0.08em;
     color: #ffe3a3;
-    white-space: nowrap;
+    line-height: 1.2;
   }
   #hud-sub {
-    font-size: clamp(10px, 2.4vw, 12px);
+    font-size: clamp(10.5px, 2.6vw, 12px);
     color: #d6deff;
-    opacity: 0.88;
-    margin-top: 2px;
+    opacity: 0.9;
+    margin-top: 3px;
+    line-height: 1.3;
   }
 
-  /* Bottom interactive camera dock */
+  /* Toast hint — positioned below top HUD so it never overlaps the bottom dock */
+  #toast {
+    position: fixed;
+    top: calc(max(10px, env(safe-area-inset-top)) + 68px);
+    left: 50%; transform: translateX(-50%);
+    z-index: 22; pointer-events: none;
+    background: rgba(14, 18, 42, 0.88);
+    border: 1px solid rgba(255, 215, 130, 0.42);
+    color: #ffebc2;
+    font-size: 12.5px; font-weight: 500;
+    line-height: 1.35;
+    padding: 8px 16px; border-radius: 14px;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    opacity: 0; transition: opacity 0.3s ease;
+    max-width: calc(100vw - 28px);
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  #toast.show { opacity: 1; }
+
+  /* Bottom interactive camera dock — clean single-row scrollable bar with safe-area padding */
   #dock {
-    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    position: fixed;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 50%; transform: translateX(-50%);
     z-index: 25;
-    display: flex; gap: 6px; padding: 7px 10px;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
     border-radius: 20px;
-    background: rgba(10, 14, 34, 0.72);
+    background: rgba(10, 14, 34, 0.78);
     backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 215, 130, 0.3);
-    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
-    max-width: 95vw;
+    border: 1px solid rgba(255, 215, 130, 0.32);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.58);
+    max-width: calc(100vw - 20px);
     overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
     scrollbar-width: none;
     opacity: 0; pointer-events: none;
-    transition: opacity 0.8s ease, transform 0.8s ease;
+    transition: opacity 0.6s ease;
   }
   #dock::-webkit-scrollbar { display: none; }
   #dock.visible { opacity: 1; pointer-events: auto; }
 
   .dock-btn {
     flex: 0 0 auto;
-    border: 1px solid rgba(255, 224, 150, 0.22);
-    background: rgba(255, 255, 255, 0.06);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 1px solid rgba(255, 224, 150, 0.24);
+    background: rgba(255, 255, 255, 0.07);
     color: #fff4dd;
     font-family: inherit;
-    font-size: 12px; font-weight: 600;
-    padding: 8px 12px; border-radius: 13px;
+    font-size: 12.5px; font-weight: 600;
+    line-height: 1.2;
+    padding: 9px 13px; border-radius: 13px;
     cursor: pointer;
     transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     white-space: nowrap;
+    touch-action: manipulation;
   }
   .dock-btn:hover { background: rgba(255, 215, 130, 0.18); border-color: rgba(255, 215, 130, 0.6); }
   .dock-btn:active { transform: scale(0.95); }
   .dock-btn.active {
-    background: linear-gradient(135deg, rgba(255, 184, 92, 0.35), rgba(235, 92, 138, 0.35));
+    background: linear-gradient(135deg, rgba(255, 184, 92, 0.38), rgba(235, 92, 138, 0.38));
     border-color: #ffd884;
     box-shadow: 0 0 16px rgba(255, 196, 108, 0.35);
     color: #ffffff;
   }
   .dock-btn.hug-btn {
-    background: linear-gradient(135deg, rgba(255, 110, 145, 0.32), rgba(255, 178, 92, 0.32));
-    border-color: rgba(255, 160, 180, 0.55);
+    background: linear-gradient(135deg, rgba(255, 110, 145, 0.34), rgba(255, 178, 92, 0.34));
+    border-color: rgba(255, 160, 180, 0.58);
   }
-
-  /* Toast hint */
-  #toast {
-    position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%);
-    z-index: 22; pointer-events: none;
-    background: rgba(14, 18, 42, 0.8);
-    border: 1px solid rgba(255, 215, 130, 0.38);
-    color: #ffebc2;
-    font-size: 12.5px; font-weight: 500;
-    padding: 7px 15px; border-radius: 999px;
-    backdrop-filter: blur(10px);
-    opacity: 0; transition: opacity 0.35s ease;
-    max-width: 90vw; text-align: center;
-  }
-  #toast.show { opacity: 1; }
 
   /* Warm hug vignette */
   #hug-glow {
@@ -420,10 +444,18 @@
     goalTarget: new THREE.Vector3(0, 2.2, 0)
   };
 
+  function getResponsiveDist(baseDist) {
+    var aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    if (aspect < 0.85) {
+      return Math.min(54, baseDist * Math.min(1.55, 0.95 / aspect));
+    }
+    return baseDist;
+  }
+
   function setView(yaw, pitch, dist, tx, ty, tz) {
     camState.goalYaw = yaw;
     camState.goalPitch = Math.max(0.06, Math.min(1.18, pitch));
-    camState.goalDist = Math.max(4.5, Math.min(54, dist));
+    camState.goalDist = Math.max(4.5, Math.min(56, getResponsiveDist(dist)));
     camState.goalTarget.set(tx, ty, tz);
   }
 
@@ -499,7 +531,6 @@
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
 
-  // Subtle snowy ring path
   var pathMesh = new THREE.Mesh(
     new THREE.RingGeometry(11.5, 13.8, 64),
     new THREE.MeshBasicMaterial({ color: 0x26396b, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
@@ -508,7 +539,6 @@
   pathMesh.position.y = 0.02;
   scene.add(pathMesh);
 
-  // Himalayan mountain silhouettes around horizon
   var peakMat = new THREE.MeshStandardMaterial({ color: 0x131d3b, roughness: 0.95, flatShading: true });
   var snowCapMat = new THREE.MeshStandardMaterial({ color: 0xdde8ff, roughness: 0.8, flatShading: true });
   for (var m = 0; m < 26; m++) {
@@ -525,7 +555,6 @@
     scene.add(cap);
   }
 
-  // Glowing full moon
   var moon = new THREE.Mesh(
     new THREE.SphereGeometry(4.2, 32, 32),
     new THREE.MeshBasicMaterial({ color: 0xfff3d4 })
@@ -541,7 +570,6 @@
   moonHalo.position.copy(moon.position);
   scene.add(moonHalo);
 
-  // Background starfield
   var bgStarCount = 900;
   var bgStarPos = new Float32Array(bgStarCount * 3);
   for (var s = 0; s < bgStarCount; s++) {
@@ -559,7 +587,6 @@
   }));
   scene.add(bgStars);
 
-  // Falling snow
   var snowCount = 750;
   var snowPos = new Float32Array(snowCount * 3);
   var snowSpd = new Float32Array(snowCount);
@@ -677,7 +704,6 @@
   );
   heartGroup.add(heartHit);
 
-  // Crystal Love Meter column beside heart
   var meterGroup = new THREE.Group();
   meterGroup.position.set(3.5, 0, 0);
   worldGroup.add(meterGroup);
@@ -781,7 +807,6 @@
   jarCork.position.y = 3.2;
   jarGroup.add(jarCork);
 
-  // Glowing promise fireflies inside jar
   var jarFlies = [];
   for (var jf = 0; jf < 12; jf++) {
     var fly = new THREE.Mesh(
@@ -963,7 +988,6 @@
     spawnBurst(wp, noteColors[idx], 18);
   }
 
-  // Golden Wind-Up Key for "Silent Night"
   var keyGroup = new THREE.Group();
   keyGroup.position.set(0, 1.5, 2.7);
   var keyShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.2, 12), ribbonMat);
@@ -1297,12 +1321,12 @@
   letterGroup.add(letterBadge);
 
   var parchmentGroup = new THREE.Group();
-  parchmentGroup.position.set(0, 4.6, 0);
+  parchmentGroup.position.set(0, 4.9, 0);
   parchmentGroup.visible = false;
   letterGroup.add(parchmentGroup);
 
   var letterPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(6.8, 4.3),
+    new THREE.PlaneGeometry(6.4, 4.1),
     new THREE.MeshBasicMaterial({
       map: makeCardTexture('Christmas Letter — Page 1/3', letterPages[0], 'Use the 3D tabs below to turn pages', 'parchment'),
       side: THREE.DoubleSide
@@ -1312,16 +1336,16 @@
 
   function makeTab3D(text, x, bg) {
     var m = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.9, 0.55),
+      new THREE.PlaneGeometry(1.75, 0.56),
       new THREE.MeshBasicMaterial({ map: makeBadgeTexture(text, bg, '#fff4dc'), transparent: true, side: THREE.DoubleSide })
     );
-    m.position.set(x, -2.6, 0.05);
+    m.position.set(x, -2.55, 0.06);
     parchmentGroup.add(m);
     return m;
   }
-  var tabPrev = makeTab3D('← Prev', -2.2, 'rgba(30,22,52,0.94)');
+  var tabPrev = makeTab3D('← Prev', -2.15, 'rgba(30,22,52,0.94)');
   var tabNext = makeTab3D('Next →', 0.0, 'rgba(30,22,52,0.94)');
-  var tabClose = makeTab3D('✕ Close', 2.2, 'rgba(128,22,46,0.94)');
+  var tabClose = makeTab3D('✕ Close', 2.15, 'rgba(128,22,46,0.94)');
 
   function renderLetterPage() {
     letterPlane.material.map.dispose();
@@ -1407,27 +1431,31 @@
     setTimeout(function() { setHug(false); }, 2800);
   });
 
+  var dockEl = document.getElementById('dock');
+  dockEl.addEventListener('pointerdown', function(e) { e.stopPropagation(); });
+
   var dockHugBtn = document.getElementById('dock-hug');
-  dockHugBtn.addEventListener('pointerdown', function(e) { e.preventDefault(); setHug(true); });
+  dockHugBtn.addEventListener('pointerdown', function(e) { e.stopPropagation(); e.preventDefault(); setHug(true); });
   window.addEventListener('pointerup', function() { if (isHugging) setHug(false); });
   window.addEventListener('pointercancel', function() { if (isHugging) setHug(false); });
 
   // ---------------- CAMERA DOCK PRESETS ----------------
   var views = {
     overview: [0, 0.34, 24, 0, 3.2, 0],
-    heart:    [0.2, 0.2, 9.5, 1.2, 4.2, 0],
-    jar:      [-0.55, 0.24, 9.2, -10.5, 3.6, 5.5],
-    bridge:   [0, 0.24, 20.5, 0, 5.8, -13.5],
-    music:    [-0.65, 0.28, 9.8, 11.5, 2.3, 4.5],
-    stars:    [0, 0.14, 18.5, 0, 11.5, -24],
-    lanterns: [-0.8, 0.22, 16.5, -14.5, 8.2, -6.5],
-    tree:     [0.55, 0.22, 12.8, 12.2, 5.4, -6.8],
-    letter:   [Math.PI, 0.2, 9.2, 0, 3.2, 12.2]
+    heart:    [0.2, 0.2, 9.8, 1.2, 4.2, 0],
+    jar:      [-0.55, 0.24, 9.6, -10.5, 3.8, 5.5],
+    bridge:   [0, 0.24, 21.5, 0, 5.8, -13.5],
+    music:    [-0.65, 0.28, 10.2, 11.5, 2.3, 4.5],
+    stars:    [0, 0.14, 19.5, 0, 11.5, -24],
+    lanterns: [-0.8, 0.22, 17.0, -14.5, 8.2, -6.5],
+    tree:     [0.55, 0.22, 13.5, 12.2, 5.4, -6.8],
+    letter:   [Math.PI, 0.18, 10.4, 0, 3.8, 12.2]
   };
 
   var dockBtns = document.querySelectorAll('.dock-btn[data-view]');
   dockBtns.forEach(function(btn) {
-    btn.addEventListener('click', function() {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
       var v = views[btn.getAttribute('data-view')];
       if (!v) return;
       dockBtns.forEach(function(b) { b.classList.remove('active'); });
@@ -1469,7 +1497,7 @@
       var pts = Array.from(pointers.values());
       var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       if (prevPinch > 0) {
-        camState.goalDist = Math.max(5.0, Math.min(54, camState.goalDist - (d - prevPinch) * 0.06));
+        camState.goalDist = Math.max(5.0, Math.min(56, camState.goalDist - (d - prevPinch) * 0.06));
       }
       prevPinch = d;
       dragMoved = 999;
@@ -1514,7 +1542,7 @@
 
   dom.addEventListener('wheel', function(e) {
     e.preventDefault();
-    camState.goalDist = Math.max(5.0, Math.min(54, camState.goalDist + e.deltaY * 0.015));
+    camState.goalDist = Math.max(5.0, Math.min(56, camState.goalDist + e.deltaY * 0.015));
   }, { passive: false });
 
   window.addEventListener('resize', function() {
@@ -1533,7 +1561,6 @@
 
     updateCamera(dt);
 
-    // Snow fall
     var sp = snowGeo.attributes.position.array;
     for (var i = 0; i < snowCount; i++) {
       sp[i * 3 + 1] -= snowSpd[i] * dt;
@@ -1546,7 +1573,6 @@
     }
     snowGeo.attributes.position.needsUpdate = true;
 
-    // Opening gift box idle / open animation
     if (!giftOpened) {
       giftGroup.rotation.y = elapsed * 0.45;
       giftGroup.position.y = 1.5 + Math.sin(elapsed * 2.2) * 0.16;
@@ -1560,13 +1586,11 @@
     }
 
     if (worldGroup.visible) {
-      // Heart beat
       heartPulseBoost = Math.max(0, heartPulseBoost - dt * 2.4);
       var beat = 1 + Math.sin(elapsed * 3.6) * 0.05 + heartPulseBoost * 0.22;
       heartPts.scale.set(beat, beat, beat);
       heartPts.rotation.y = elapsed * 0.28;
 
-      // Jar cork pop & fireflies
       if (corkPop > 0) {
         corkPop = Math.max(0, corkPop - dt * 1.5);
         jarCork.position.y = 3.2 + Math.sin(corkPop * Math.PI) * 1.1;
@@ -1576,7 +1600,6 @@
       });
       promiseCard.lookAt(camera.position);
 
-      // Bridge comet
       if (cometFlying) {
         cometT += cometDir * dt * 0.36;
         if (cometT >= 0.98) { cometT = 0.98; cometFlying = false; spawnBurst(new THREE.Vector3(11, 2.8, -13.5), 0xff82b0, 48); }
@@ -1584,7 +1607,6 @@
       }
       cometMesh.position.copy(bridgeCurve.getPoint(cometT));
 
-      // Music pillars & wind-up key
       pillars.forEach(function(p) {
         if (p.glow > 0) p.glow = Math.max(0, p.glow - dt * 2.2);
         p.mesh.material.emissiveIntensity = 0.32 + p.glow * 1.4;
@@ -1592,23 +1614,19 @@
       });
       if (lullabyPlaying) keyGroup.rotation.y += dt * 3.2;
 
-      // Constellation stars gentle spin
       starMeshes.forEach(function(sm, idx) {
         sm.rotation.y = elapsed * 0.9 + idx;
         sm.rotation.x = elapsed * 0.5;
       });
 
-      // Sky lanterns bobbing
       lanterns.forEach(function(l) {
         l.lift = Math.max(0, l.lift - dt * 0.9);
         l.group.position.y = l.baseY + Math.sin(elapsed * 1.1 + l.phase) * 0.45 + l.lift;
         l.group.rotation.y = elapsed * 0.25 + l.phase;
       });
 
-      // Tree topper star spin
       treeStar.rotation.y = elapsed * 1.4;
 
-      // Hug orb & warm lighting
       hugRing.rotation.x = elapsed * 0.8;
       hugRing.rotation.y = elapsed * 1.1;
       var targetHugInt = isHugging ? 2.6 : 0.0;
@@ -1617,7 +1635,6 @@
       hugOrb.scale.lerp(new THREE.Vector3(hugScale, hugScale, hugScale), Math.min(1, dt * 5));
     }
 
-    // Update bursts
     for (var bi = bursts.length - 1; bi >= 0; bi--) {
       var b = bursts[bi];
       b.life += dt;
