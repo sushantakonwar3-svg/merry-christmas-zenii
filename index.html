@@ -447,7 +447,7 @@
   function getResponsiveDist(baseDist) {
     var aspect = window.innerWidth / Math.max(1, window.innerHeight);
     if (aspect < 0.85) {
-      return Math.min(54, baseDist * Math.min(1.55, 0.95 / aspect));
+      return Math.min(54, baseDist * Math.min(2.05, 0.95 / aspect));
     }
     return baseDist;
   }
@@ -833,7 +833,7 @@
       side: THREE.DoubleSide, transparent: true
     })
   );
-  promiseCard.position.set(0, 6.4, 0);
+  promiseCard.position.set(0, 6.2, 0);
   promiseCard.visible = false;
   jarGroup.add(promiseCard);
 
@@ -841,6 +841,7 @@
   function tapJar() {
     promiseIdx = (promiseIdx + 1) % promises.length;
     corkPop = 1.0;
+    jarBadge.visible = false;
     promiseCard.visible = true;
     promiseCard.material.map.dispose();
     promiseCard.material.map = makeCardTexture(
@@ -1321,12 +1322,12 @@
   letterGroup.add(letterBadge);
 
   var parchmentGroup = new THREE.Group();
-  parchmentGroup.position.set(0, 4.9, 0);
+  parchmentGroup.position.set(0, 5.15, 0);
   parchmentGroup.visible = false;
   letterGroup.add(parchmentGroup);
 
   var letterPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(6.4, 4.1),
+    new THREE.PlaneGeometry(6.2, 3.95),
     new THREE.MeshBasicMaterial({
       map: makeCardTexture('Christmas Letter — Page 1/3', letterPages[0], 'Use the 3D tabs below to turn pages', 'parchment'),
       side: THREE.DoubleSide
@@ -1336,16 +1337,16 @@
 
   function makeTab3D(text, x, bg) {
     var m = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.75, 0.56),
+      new THREE.PlaneGeometry(1.7, 0.56),
       new THREE.MeshBasicMaterial({ map: makeBadgeTexture(text, bg, '#fff4dc'), transparent: true, side: THREE.DoubleSide })
     );
-    m.position.set(x, -2.55, 0.06);
+    m.position.set(x, -2.48, 0.12);
     parchmentGroup.add(m);
     return m;
   }
-  var tabPrev = makeTab3D('← Prev', -2.15, 'rgba(30,22,52,0.94)');
+  var tabPrev = makeTab3D('← Prev', -2.05, 'rgba(30,22,52,0.94)');
   var tabNext = makeTab3D('Next →', 0.0, 'rgba(30,22,52,0.94)');
-  var tabClose = makeTab3D('✕ Close', 2.15, 'rgba(128,22,46,0.94)');
+  var tabClose = makeTab3D('✕ Close', 2.05, 'rgba(128,22,46,0.94)');
 
   function renderLetterPage() {
     letterPlane.material.map.dispose();
@@ -1359,6 +1360,7 @@
 
   function openLetter() {
     letterOpen = true;
+    letterBadge.visible = false;
     parchmentGroup.visible = true;
     renderLetterPage();
     playArpeggio([523.25, 659.25, 783.99], 90);
@@ -1381,6 +1383,7 @@
   registerClickable(tabClose, function() {
     letterOpen = false;
     parchmentGroup.visible = false;
+    letterBadge.visible = true;
     playChime(392, 0.6, 0.1);
   });
 
@@ -1449,7 +1452,7 @@
     stars:    [0, 0.14, 19.5, 0, 11.5, -24],
     lanterns: [-0.8, 0.22, 17.0, -14.5, 8.2, -6.5],
     tree:     [0.55, 0.22, 13.5, 12.2, 5.4, -6.8],
-    letter:   [Math.PI, 0.18, 10.4, 0, 3.8, 12.2]
+    letter:   [Math.PI, 0.16, 11.2, 0, 4.3, 12.2]
   };
 
   var dockBtns = document.querySelectorAll('.dock-btn[data-view]');
