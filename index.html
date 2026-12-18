@@ -130,6 +130,10 @@
     background: linear-gradient(135deg, rgba(255, 110, 145, 0.34), rgba(255, 178, 92, 0.34));
     border-color: rgba(255, 160, 180, 0.58);
   }
+  .dock-btn.bgm-btn {
+    background: linear-gradient(135deg, rgba(120, 160, 255, 0.28), rgba(255, 184, 92, 0.26));
+    border-color: rgba(255, 215, 130, 0.45);
+  }
 
   /* Warm hug vignette */
   #hug-glow {
@@ -162,12 +166,95 @@
   <button class="dock-btn" data-view="tree">🎄 Tree</button>
   <button class="dock-btn" data-view="letter">💌 Letter</button>
   <button class="dock-btn hug-btn" id="dock-hug">🤗 Hold Hug</button>
+  <button class="dock-btn bgm-btn" id="dock-bgm">🔊 Song: On</button>
 </div>
 
+<div id="yt-bgm" style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px;top:-9999px;"></div>
+<script src="https://www.youtube.com/iframe_api"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (function() {
   'use strict';
+
+  // ---------------- YOUTUBE BACKGROUND MUSIC ("MERE NAAM TU") ----------------
+  var bgmPlayer = null;
+  var bgmReady = false;
+  var bgmMuted = false;
+  var bgmPendingPlay = false;
+  var bgmBlocked = false;
+  var BGM_VOL = 32;
+
+  window.onYouTubeIframeAPIReady = function() {
+    try {
+      bgmPlayer = new YT.Player('yt-bgm', {
+        height: '1',
+        width: '1',
+        videoId: 'TbjbZFqLEtw',
+        playerVars: {
+          autoplay: 0,
+          loop: 1,
+          playlist: 'TbjbZFqLEtw',
+          controls: 0,
+          playsinline: 1,
+          rel: 0
+        },
+        events: {
+          onReady: function(e) {
+            bgmReady = true;
+            try { e.target.setVolume(BGM_VOL); } catch (err) {}
+            if (bgmPendingPlay && !bgmMuted) {
+              try { e.target.playVideo(); } catch (err) {}
+            }
+          },
+          onError: function() {
+            bgmBlocked = true;
+            var btn = document.getElementById('dock-bgm');
+            if (btn) btn.textContent = '🔇 Song Blocked';
+          }
+        }
+      });
+    } catch (e) {}
+  };
+
+  function startBgm() {
+    bgmPendingPlay = true;
+    if (bgmReady && bgmPlayer && !bgmMuted && !bgmBlocked) {
+      try {
+        bgmPlayer.setVolume(BGM_VOL);
+        bgmPlayer.playVideo();
+      } catch (e) {}
+    }
+  }
+
+  function pauseBgm() {
+    if (bgmReady && bgmPlayer) {
+      try { bgmPlayer.pauseVideo(); } catch (e) {}
+    }
+  }
+
+  function setBgmVolume(v) {
+    if (bgmReady && bgmPlayer && !bgmMuted && !bgmBlocked) {
+      try { bgmPlayer.setVolume(v); } catch (e) {}
+    }
+  }
+
+  var dockBgmBtn = document.getElementById('dock-bgm');
+  dockBgmBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    if (bgmBlocked) {
+      showToast('YouTube blocked embedded playback for this track on this browser.', 3400);
+      return;
+    }
+    bgmMuted = !bgmMuted;
+    dockBgmBtn.textContent = bgmMuted ? '🔇 Song: Off' : '🔊 Song: On';
+    if (bgmMuted) {
+      pauseBgm();
+      showToast('Background song paused 🔇', 1800);
+    } else {
+      startBgm();
+      showToast('Playing "Mere Naam Tu" 🎶', 2200);
+    }
+  });
 
   // ---------------- WEB AUDIO SYNTH ----------------
   var audioCtx = null;
@@ -656,6 +743,7 @@
     if (giftOpened) return;
     giftOpened = true;
     playArpeggio([523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98], 80);
+    startBgm();
     spawnBurst(new THREE.Vector3(0, 2.8, 0), 0xffd884, 120);
     spawnBurst(new THREE.Vector3(0, 2.8, 0), 0xff7ea8, 90);
     worldGroup.visible = true;
@@ -1023,10 +1111,12 @@
       lullabyPlaying = false;
       lullabyTimers.forEach(clearTimeout);
       lullabyTimers = [];
+      if (!bgmMuted) startBgm();
       showToast('Music box paused 🎵', 1800);
       return;
     }
     lullabyPlaying = true;
+    pauseBgm();
     showToast('Playing "Silent Night" for our favorite singer, Zenii 🎶', 3600);
     silentNight.forEach(function(pair) {
       var id = setTimeout(function() {
@@ -1034,7 +1124,10 @@
       }, pair[1]);
       lullabyTimers.push(id);
     });
-    var endId = setTimeout(function() { lullabyPlaying = false; }, 12500);
+    var endId = setTimeout(function() {
+      lullabyPlaying = false;
+      if (!bgmMuted) startBgm();
+    }, 12500);
     lullabyTimers.push(endId);
   }
   registerClickable(keyShaft, toggleLullaby);
@@ -1420,11 +1513,13 @@
     isHugging = active;
     if (active) {
       hugGlowEl.classList.add('active');
+      setBgmVolume(16);
       startHugChord();
       spawnBurst(hugGroup.position, 0xff88b0, 48);
       showToast('Sending you the warmest Christmas hug across the miles, Zenii 🤗❤️', 3500);
     } else {
       hugGlowEl.classList.remove('active');
+      setBgmVolume(BGM_VOL);
       stopHugChord();
     }
   }
